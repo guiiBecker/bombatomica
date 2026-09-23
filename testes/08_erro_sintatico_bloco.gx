@@ -1,0 +1,8 @@
+// ESPERADO: ERRO SINTÁTICO
+// Teste extra: bloco aberto com TURNO e nunca fechado com FIM_TURNO
+HORA_DO_DUELO erro
+    INVOCO ATK lp <- 4000!
+    FASE_DE_BATALHA (lp > 0)
+    TURNO
+        lp <- lp - 1000!
+GOTCHA

@@ -1,0 +1,50 @@
+// ESPERADO: OK
+// Teste 2: entrada/saída, condicional, repetição e precedência
+HORA_DO_DUELO duelo_na_academia
+    INVOCO CARTA duelista!
+    INVOCO ATK lp_rival <- 4000!
+    INVOCO ATK ataque!
+    INVOCO ATK turno <- 1!
+    INVOCO FUSAO multiplicador <- 1.5!
+
+    DECLARO "Nome do duelista:"!
+    COMPRO duelista!
+    DECLARO "ATK do monstro:"!
+    COMPRO ataque!
+
+    ARMADILHA (ataque < 0)          // ATK negativo vira positivo (menos unário)
+    TURNO
+        ataque <- -ataque!
+    FIM_TURNO
+
+    // precedência: 2 + 3 * 4 = 14   e   (2 + 3) * 4 = 20
+    INVOCO ATK sem_parenteses <- 2 + 3 * 4!
+    INVOCO ATK com_parenteses <- (2 + 3) * 4!
+    DECLARO "2 + 3 * 4 = ", sem_parenteses, " | (2 + 3) * 4 = ", com_parenteses!
+
+    FASE_DE_BATALHA (lp_rival > 0)
+    TURNO
+        INVOCO ATK dano <- ataque + turno * 100!   // escopo do TURNO
+        lp_rival <- lp_rival - dano!
+        DECLARO "Turno ", turno, ": dano ", dano, ", LP do rival = ", lp_rival!
+        turno <- turno + 1!
+    FIM_TURNO
+
+    ARMADILHA (turno - 1 <= 2)
+    TURNO
+        DECLARO "Vitoria rapida de ", duelista, "! Gotcha!"!
+    FIM_TURNO
+    NEGADA
+    TURNO
+        DECLARO duelista, " venceu em ", turno - 1, " turnos."!
+    FIM_TURNO
+
+    ARMADILHA (duelista == "Jaden")
+    TURNO
+        DECLARO "Bonus da Slifer Vermelho: ", ataque * multiplicador!
+    FIM_TURNO
+    NEGADA
+    TURNO
+        DECLARO "Dano medio por turno: ", (4000 - lp_rival) / (turno - 1)!
+    FIM_TURNO
+GOTCHA

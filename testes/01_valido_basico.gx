@@ -1,0 +1,15 @@
+// ESPERADO: OK
+// Teste 1: declaração, atribuição e saída
+HORA_DO_DUELO primeiro_duelo
+    INVOCO ATK lp_jaden <- 4000!
+    INVOCO ATK dano!
+    INVOCO FUSAO bonus_campo <- 1.5!
+    INVOCO CARTA heroi <- "Elemental HERO Flame Wingman"!
+
+    dano <- 2100!
+    lp_jaden <- lp_jaden - dano!
+
+    DECLARO "Invoco ", heroi, "!"!
+    DECLARO "LP do Jaden apos o ataque: ", lp_jaden!
+    DECLARO "Ataque com bonus de campo: ", dano * bonus_campo!
+GOTCHA

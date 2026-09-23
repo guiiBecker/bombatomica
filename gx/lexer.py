@@ -1,0 +1,194 @@
+"""Analisador léxico da linguagem GX.
+
+Implementado à mão, caractere a caractere, como a simulação de um autômato
+finito determinístico. Cada ramo de `proximo_token` corresponde a um estado
+inicial do AFD que reconhece uma categoria de token (ver tabela no relatório).
+
+Estratégia de maior casamento (longest match): antes de aceitar um operador de
+um caractere, o lexer verifica se o próximo caractere forma um operador de dois
+caracteres ('<-', '<=', '>=', '==', '!=').
+"""
+
+from dataclasses import dataclass
+
+from .erros import ErroLexico
+
+# Palavras reservadas: lexema -> tipo do token
+PALAVRAS_RESERVADAS = {
+    "HORA_DO_DUELO": "HORA_DO_DUELO",   # início do programa
+    "GOTCHA": "GOTCHA",                 # fim do programa
+    "TURNO": "TURNO",                   # abre bloco
+    "FIM_TURNO": "FIM_TURNO",           # fecha bloco
+    "INVOCO": "INVOCO",                 # declaração de variável
+    "ATK": "ATK",                       # tipo inteiro
+    "FUSAO": "FUSAO",                   # tipo real
+    "CARTA": "CARTA",                   # tipo texto
+    "COMPRO": "COMPRO",                 # entrada (leitura)
+    "DECLARO": "DECLARO",               # saída (escrita)
+    "ARMADILHA": "ARMADILHA",           # condicional (if)
+    "NEGADA": "NEGADA",                 # alternativa (else)
+    "FASE_DE_BATALHA": "FASE_DE_BATALHA",  # repetição (while)
+}
+
+# Operadores de dois caracteres (testados primeiro: longest match)
+OPERADORES_DUPLOS = {
+    "<-": "ATRIB",
+    "<=": "MENOR_IGUAL",
+    ">=": "MAIOR_IGUAL",
+    "==": "IGUAL",
+    "!=": "DIFERENTE",
+}
+
+# Operadores e delimitadores de um caractere
+SIMBOLOS_SIMPLES = {
+    "+": "MAIS",
+    "-": "MENOS",
+    "*": "VEZES",
+    "/": "DIVIDE",
+    "<": "MENOR",
+    ">": "MAIOR",
+    "(": "ABRE_PAR",
+    ")": "FECHA_PAR",
+    ",": "VIRGULA",
+    "!": "EXCLAMACAO",   # terminador de instrução
+}
+
+ESCAPES_VALIDOS = {"n", "t", '"', "\\"}
+
+
+@dataclass
+class Token:
+    tipo: str
+    lexema: str
+    linha: int
+    coluna: int
+
+    def __repr__(self):
+        return f"Token({self.tipo}, {self.lexema!r}, {self.linha}:{self.coluna})"
+
+
+class Lexer:
+    def __init__(self, fonte: str):
+        self.fonte = fonte
+        self.pos = 0
+        self.linha = 1
+        self.coluna = 1
+
+    # ---------------------------------------------------------------- util
+    def _atual(self):
+        return self.fonte[self.pos] if self.pos < len(self.fonte) else ""
+
+    def _espiar(self, desloc=1):
+        i = self.pos + desloc
+        return self.fonte[i] if i < len(self.fonte) else ""
+
+    def _avancar(self):
+        c = self._atual()
+        self.pos += 1
+        if c == "\n":
+            self.linha += 1
+            self.coluna = 1
+        else:
+            self.coluna += 1
+        return c
+
+    # ------------------------------------------------ espaços e comentários
+    def _pular_ignorados(self):
+        """Descarta espaços, tabulações, quebras de linha e comentários //."""
+        while True:
+            c = self._atual()
+            if c in (" ", "\t", "\r", "\n"):
+                self._avancar()
+            elif c == "/" and self._espiar() == "/":
+                while self._atual() not in ("\n", ""):
+                    self._avancar()
+            else:
+                return
+
+    # ------------------------------------------------------------- tokens
+    def proximo_token(self) -> Token:
+        self._pular_ignorados()
+        linha, coluna = self.linha, self.coluna
+        c = self._atual()
+
+        if c == "":
+            return Token("EOF", "", linha, coluna)
+
+        # identificador ou palavra reservada: [A-Za-z_][A-Za-z0-9_]*
+        if c.isascii() and (c.isalpha() or c == "_"):
+            inicio = self.pos
+            while self._atual().isascii() and (self._atual().isalnum() or self._atual() == "_"):
+                self._avancar()
+            lexema = self.fonte[inicio:self.pos]
+            return Token(PALAVRAS_RESERVADAS.get(lexema, "ID"), lexema, linha, coluna)
+
+        # número: [0-9]+ (inteiro) ou [0-9]+\.[0-9]+ (real)
+        if c.isascii() and c.isdigit():
+            inicio = self.pos
+            while self._atual().isascii() and self._atual().isdigit():
+                self._avancar()
+            tipo = "NUM_INT"
+            if self._atual() == "." and self._espiar().isascii() and self._espiar().isdigit():
+                tipo = "NUM_REAL"
+                self._avancar()  # consome '.'
+                while self._atual().isascii() and self._atual().isdigit():
+                    self._avancar()
+            elif self._atual() == ".":
+                raise ErroLexico(
+                    f"literal numérico mal formado '{self.fonte[inicio:self.pos]}.': "
+                    "esperado dígito após o ponto", linha, coluna)
+            if self._atual().isascii() and (self._atual().isalpha() or self._atual() == "_"):
+                raise ErroLexico(
+                    f"lexema inválido '{self.fonte[inicio:self.pos]}{self._atual()}': "
+                    "identificador não pode começar com dígito", linha, coluna)
+            return Token(tipo, self.fonte[inicio:self.pos], linha, coluna)
+
+        # texto: "([^"\\\n] | \\[nt"\\])*"
+        if c == '"':
+            inicio = self.pos
+            self._avancar()
+            while True:
+                ch = self._atual()
+                if ch == "" or ch == "\n":
+                    raise ErroLexico("literal de texto não fechado (falta \")", linha, coluna)
+                if ch == "\\":
+                    esc = self._espiar()
+                    if esc not in ESCAPES_VALIDOS:
+                        raise ErroLexico(
+                            f"sequência de escape inválida '\\{esc}' "
+                            "(válidas: \\n \\t \\\" \\\\)", self.linha, self.coluna)
+                    self._avancar()
+                    self._avancar()
+                    continue
+                self._avancar()
+                if ch == '"':
+                    break
+            return Token("TEXTO", self.fonte[inicio:self.pos], linha, coluna)
+
+        # operadores de dois caracteres (maior casamento)
+        par = c + self._espiar()
+        if par in OPERADORES_DUPLOS:
+            self._avancar()
+            self._avancar()
+            return Token(OPERADORES_DUPLOS[par], par, linha, coluna)
+
+        # operadores e delimitadores de um caractere
+        if c in SIMBOLOS_SIMPLES:
+            self._avancar()
+            return Token(SIMBOLOS_SIMPLES[c], c, linha, coluna)
+
+        # '=' sozinho não pertence à linguagem
+        if c == "=":
+            raise ErroLexico(
+                "símbolo '=' inválido: use '<-' para atribuição ou '==' para comparação",
+                linha, coluna)
+
+        raise ErroLexico(f"símbolo inválido '{c}'", linha, coluna)
+
+    def tokenizar(self):
+        tokens = []
+        while True:
+            tok = self.proximo_token()
+            tokens.append(tok)
+            if tok.tipo == "EOF":
+                return tokens

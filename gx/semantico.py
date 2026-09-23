@@ -1,0 +1,183 @@
+"""Análise semântica: tabela de símbolos com escopos e verificação de tipos.
+
+Percorre a AST (sem olhar tokens) e verifica o que a gramática não consegue
+expressar por ser livre de contexto:
+
+  R1. Variável deve ser declarada antes do uso.
+  R2. Não pode haver duas declarações do mesmo nome no mesmo escopo.
+  R3. Atribuição/inicialização exige tipos compatíveis:
+        ATK   <- ATK
+        FUSAO <- ATK | FUSAO      (inteiro é promovido a real)
+        CARTA <- CARTA
+  R4. + - * / e o '-' unário só aceitam operandos numéricos (ATK/FUSAO).
+      ATK op ATK = ATK;  qualquer mistura com FUSAO = FUSAO.
+  R5. Comparações: numérico com numérico (todos os operadores) ou
+      CARTA com CARTA (apenas == e !=).
+  R6. Divisão por zero literal (ex.: x / 0) é rejeitada.
+
+Cada TURNO abre um novo escopo; variáveis de escopos externos são visíveis
+nos internos. Todos os erros encontrados são reportados de uma vez.
+"""
+
+from . import ast_nos as A
+from .erros import ErroSemantico, ErrosSemanticos
+
+NUMERICOS = ("ATK", "FUSAO")
+NOME_TIPO = {"ATK": "ATK (inteiro)", "FUSAO": "FUSAO (real)", "CARTA": "CARTA (texto)"}
+
+
+class Simbolo:
+    def __init__(self, nome, tipo, linha, nivel):
+        self.nome = nome
+        self.tipo = tipo
+        self.linha = linha
+        self.nivel = nivel
+
+
+class TabelaSimbolos:
+    """Pilha de escopos; cada escopo é um dicionário nome -> Simbolo."""
+
+    def __init__(self):
+        self.escopos = [{}]
+        self.historico = []   # todos os símbolos já declarados (para --simbolos)
+
+    def abrir(self):
+        self.escopos.append({})
+
+    def fechar(self):
+        self.escopos.pop()
+
+    def declarar(self, nome, tipo, linha):
+        atual = self.escopos[-1]
+        if nome in atual:
+            return atual[nome]           # conflito: devolve o símbolo existente
+        s = Simbolo(nome, tipo, linha, len(self.escopos) - 1)
+        atual[nome] = s
+        self.historico.append(s)
+        return None
+
+    def buscar(self, nome):
+        for escopo in reversed(self.escopos):
+            if nome in escopo:
+                return escopo[nome]
+        return None
+
+
+class AnalisadorSemantico:
+    def __init__(self):
+        self.tabela = TabelaSimbolos()
+        self.erros = []
+
+    def _erro(self, msg, linha):
+        self.erros.append(ErroSemantico(msg, linha))
+
+    def analisar(self, programa: A.Programa):
+        for instr in programa.corpo:
+            self._instrucao(instr)
+        if self.erros:
+            raise ErrosSemanticos(self.erros)
+        return self.tabela
+
+    # ----------------------------------------------------------- instruções
+    def _bloco(self, bloco: A.Bloco):
+        self.tabela.abrir()
+        for instr in bloco.instrucoes:
+            self._instrucao(instr)
+        self.tabela.fechar()
+
+    def _instrucao(self, no):
+        if isinstance(no, A.Declaracao):
+            # o valor é avaliado ANTES de declarar: "INVOCO ATK x <- x!" é erro
+            if no.valor is not None:
+                t = self._expr(no.valor)
+                self._compativel(no.tipo_var, t, f"inicialização de '{no.nome}'", no.linha)
+            existente = self.tabela.declarar(no.nome, no.tipo_var, no.linha)
+            if existente:
+                self._erro(f"variável '{no.nome}' já declarada neste escopo "
+                           f"(linha {existente.linha}) — regra R2: declaração duplicada",
+                           no.linha)
+        elif isinstance(no, A.Atribuicao):
+            t = self._expr(no.valor)
+            s = self._usar(no.nome, no.linha)
+            if s:
+                self._compativel(s.tipo, t, f"atribuição a '{no.nome}'", no.linha)
+        elif isinstance(no, A.Leitura):
+            no.tipos = []
+            for nome, linha in zip(no.nomes, no.linhas or [no.linha] * len(no.nomes)):
+                s = self._usar(nome, linha)
+                no.tipos.append(s.tipo if s else None)
+        elif isinstance(no, A.Escrita):
+            for item in no.itens:
+                self._expr(item)
+        elif isinstance(no, A.Se):
+            self._expr(no.condicao)
+            self._bloco(no.entao)
+            if no.senao is not None:
+                self._bloco(no.senao)
+        elif isinstance(no, A.Enquanto):
+            self._expr(no.condicao)
+            self._bloco(no.corpo)
+
+    def _usar(self, nome, linha):
+        s = self.tabela.buscar(nome)
+        if s is None:
+            self._erro(f"variável '{nome}' usada sem declaração — regra R1: "
+                       f"declare com 'INVOCO <tipo> {nome}!' antes de usar", linha)
+        return s
+
+    def _compativel(self, destino, origem, contexto, linha):
+        if origem is None:           # erro já reportado na expressão
+            return
+        ok = (destino == origem) or (destino == "FUSAO" and origem == "ATK")
+        if not ok:
+            extra = " (perda da parte fracionária)" if destino == "ATK" and origem == "FUSAO" else ""
+            self._erro(f"tipos incompatíveis na {contexto}: esperado {NOME_TIPO[destino]}, "
+                       f"obtido {NOME_TIPO[origem]}{extra} — regra R3", linha)
+
+    # ----------------------------------------------------------- expressões
+    def _expr(self, no):
+        """Devolve o tipo da expressão (ou None se houve erro) e anota no nó."""
+        t = self._tipo_expr(no)
+        if hasattr(no, "tipo"):
+            no.tipo = t
+        return t
+
+    def _tipo_expr(self, no):
+        if isinstance(no, (A.NumInt, A.NumReal, A.Texto)):
+            return no.tipo
+        if isinstance(no, A.Variavel):
+            s = self._usar(no.nome, no.linha)
+            return s.tipo if s else None
+        if isinstance(no, A.Negativo):
+            t = self._expr(no.expr)
+            if t == "CARTA":
+                self._erro("operador '-' unário não se aplica a CARTA (texto) — regra R4", no.linha)
+                return None
+            return t
+        if isinstance(no, A.Binaria):
+            te, td = self._expr(no.esq), self._expr(no.dir)
+            if no.op == "/" and isinstance(no.dir, (A.NumInt, A.NumReal)) and float(no.dir.valor) == 0:
+                self._erro("divisão por zero constante — regra R6", no.linha)
+            if te is None or td is None:
+                return None
+            if te == "CARTA" or td == "CARTA":
+                self._erro(f"operador '{no.op}' não se aplica a CARTA (texto): "
+                           f"{NOME_TIPO[te]} {no.op} {NOME_TIPO[td]} — regra R4", no.linha)
+                return None
+            return "FUSAO" if "FUSAO" in (te, td) else "ATK"
+        if isinstance(no, A.Relacional):
+            te, td = self._expr(no.esq), self._expr(no.dir)
+            if te is None or td is None:
+                return None
+            if te in NUMERICOS and td in NUMERICOS:
+                return "ATK"
+            if te == "CARTA" and td == "CARTA":
+                if no.op in ("==", "!="):
+                    return "ATK"
+                self._erro(f"textos só podem ser comparados com == ou !=, não com '{no.op}' "
+                           "— regra R5", no.linha)
+                return None
+            self._erro(f"comparação entre tipos incompatíveis: {NOME_TIPO[te]} {no.op} "
+                       f"{NOME_TIPO[td]} — regra R5", no.linha)
+            return None
+        raise TypeError(f"nó inesperado: {no!r}")
