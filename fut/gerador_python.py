@@ -18,8 +18,11 @@ tratados aqui usando o que a análise semântica anotou na AST:
     sobrescreveria a de fora. O gerador então renomeia as declarações
     sombreadas ('camisa' -> 'camisa__1'), guiando-se pelo campo `simbolo`,
     que diz a qual declaração cada uso se refere.
-  * Divisão. GOL / GOL é divisão inteira em FUT, então vira '//'; qualquer
-    divisão que envolva MEDIA vira '/', que em Python já é real.
+  * Divisão. GOL / GOL é divisão inteira em FUT, truncada em direção ao zero
+    (-7 / 2 = -3). O Python não tem esse operador: '/' é real e '//' arredonda
+    para baixo (-7 // 2 = -4). Esse caso vira então uma chamada à função de
+    apoio `div_gol`, emitida no topo do arquivo só quando é usada. Divisão que
+    envolva MEDIA continua sendo o '/' do Python, que já é real.
 """
 
 import keyword
@@ -31,9 +34,19 @@ FORMATO = {"GOL": "%d", "MEDIA": "%g", "NOME": "%s"}
 LEITURA = {"GOL": "int(input())", "MEDIA": "float(input())", "NOME": "input()"}
 PRECEDENCIA = {"+": 1, "-": 1, "*": 2, "/": 2}
 
+# Função de apoio para GOL / GOL, emitida só nos programas que dividem inteiros
+NOME_DIV = "div_gol"
+AJUDANTE_DIV = [
+    f"def {NOME_DIV}(a, b):",
+    '    """Divisão inteira de FUT: trunca em direção ao zero (-7 / 2 = -3)."""',
+    "    q = a // b",
+    "    return q + 1 if q < 0 and q * b != a else q",
+]
+
 # Identificadores válidos em FUT mas proibidos (palavras reservadas) ou
 # perigosos (nomes que o próprio código gerado chama) em Python
-RESERVADAS_PY = set(keyword.kwlist) | {"print", "input", "int", "float", "str"}
+RESERVADAS_PY = (set(keyword.kwlist)
+                 | {"print", "input", "int", "float", "str", NOME_DIV})
 
 
 class GeradorPython:
@@ -42,6 +55,7 @@ class GeradorPython:
         self.nivel = 0
         self._nomes = {}      # Simbolo -> nome usado no código gerado
         self._usados = set()  # nomes já emitidos, para não colidirem
+        self._usa_div = False  # o programa divide GOL por GOL?
 
     # -------------------------------------------------------------- apoio
     def _emitir(self, texto):
@@ -75,16 +89,21 @@ class GeradorPython:
 
     # ---------------------------------------------------------- programa
     def gerar(self, prog: A.Programa) -> str:
-        self.linhas = [
+        # o corpo é gerado primeiro: só depois dele se sabe se o programa
+        # divide inteiros e, portanto, se a função de apoio é necessária
+        self.linhas = []
+        self._corpo(prog.corpo)
+        corpo = self.linhas
+
+        cabecalho = [
             "#!/usr/bin/env python3",
             f'"""Gerado pelo transpilador FUT a partir da partida \'{prog.nome}\'."""',
-            "",
-            "",
-            "def main():",
         ]
-        self._corpo(prog.corpo)
-        self.linhas += ["", "", 'if __name__ == "__main__":', "    main()"]
-        return "\n".join(self.linhas) + "\n"
+        if self._usa_div:
+            cabecalho += ["", ""] + AJUDANTE_DIV
+        cabecalho += ["", "", "def main():"]
+        rodape = ["", "", 'if __name__ == "__main__":', "    main()"]
+        return "\n".join(cabecalho + corpo + rodape) + "\n"
 
     # -------------------------------------------------------- instruções
     def _instrucao(self, no):
@@ -148,25 +167,36 @@ class GeradorPython:
             return self._nome(no.simbolo)
         if isinstance(no, A.Negativo):
             interno = self._expr(no.expr)
-            simples = isinstance(no.expr, (A.NumInt, A.NumReal, A.Variavel))
-            return f"-{interno}" if simples else f"-({interno})"
+            atomico = (isinstance(no.expr, (A.NumInt, A.NumReal, A.Variavel))
+                       or self._divisao_inteira(no.expr))
+            return f"-{interno}" if atomico else f"-({interno})"
         if isinstance(no, A.Relacional):
             # em Python os operadores relacionais já servem para NOME (texto)
             return f"{self._expr(no.esq)} {no.op} {self._expr(no.dir)}"
         if isinstance(no, A.Binaria):
-            # GOL / GOL é divisão inteira em FUT; o '/' do Python é sempre real
-            op = "//" if no.op == "/" and no.tipo == "GOL" else no.op
+            if self._divisao_inteira(no):
+                self._usa_div = True
+                return f"{NOME_DIV}({self._expr(no.esq)}, {self._expr(no.dir)})"
             p = PRECEDENCIA[no.op]
-            esq = self._expr(no.esq)
-            dir_ = self._expr(no.dir)
-            # filho com precedência menor precisa de parênteses;
-            # à direita, precedência igual também (a - (b - c), a / (b * c))
-            if isinstance(no.esq, A.Binaria) and PRECEDENCIA[no.esq.op] < p:
-                esq = f"({esq})"
-            if isinstance(no.dir, A.Binaria) and PRECEDENCIA[no.dir.op] <= p:
-                dir_ = f"({dir_})"
-            return f"{esq} {op} {dir_}"
+            return (f"{self._operando(no.esq, p, direita=False)} {no.op} "
+                    f"{self._operando(no.dir, p, direita=True)}")
         raise TypeError(f"nó inesperado: {no!r}")
+
+    @staticmethod
+    def _divisao_inteira(no):
+        """A divisão GOL / GOL, o único nó que vira chamada em vez de operador."""
+        return isinstance(no, A.Binaria) and no.op == "/" and no.tipo == "GOL"
+
+    def _operando(self, no, p, direita):
+        """Filho de um operador de precedência `p`, com parênteses só onde
+        a precedência do Python exigir: filho com precedência menor precisa
+        deles e, à direita, precedência igual também (a - (b - c), a / (b * c)).
+        """
+        texto = self._expr(no)
+        if not isinstance(no, A.Binaria) or self._divisao_inteira(no):
+            return texto          # átomo ou chamada de função: já é indivisível
+        filha = PRECEDENCIA[no.op]
+        return f"({texto})" if filha < p or (direita and filha == p) else texto
 
 
 def gerar_python(programa: A.Programa) -> str:

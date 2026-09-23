@@ -2,6 +2,12 @@
 """Gerado pelo transpilador FUT a partir da partida 'final_do_campeonato'."""
 
 
+def div_gol(a, b):
+    """Divisão inteira de FUT: trunca em direção ao zero (-7 / 2 = -3)."""
+    q = a // b
+    return q + 1 if q < 0 and q * b != a else q
+
+
 def main():
     tecnico = ""
     minutos_restantes = 90
@@ -29,7 +35,7 @@ def main():
     if tecnico == "Tite":
         print("Bonus da torcida: %g" % (ritmo * fator_torcida,))
     else:
-        print("Avanco medio por lance: %d" % ((90 - minutos_restantes) // (minuto - 1),))
+        print("Avanco medio por lance: %d" % (div_gol(90 - minutos_restantes, minuto - 1),))
 
 
 if __name__ == "__main__":

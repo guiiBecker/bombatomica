@@ -88,9 +88,21 @@ FIM_JOGADA                            print("externa: %d" % (camisa,))   # 1
 NARRO "externa: ", camisa!
 ```
 
-**Divisão.** `GOL / GOL` é divisão inteira em FUT, e o `/` do Python é sempre real; por isso
-o gerador emite `//` quando os dois operandos são `GOL`, e `/` quando há `MEDIA` envolvida.
-A divisão inteira de FUT é, portanto, a do Python: arredonda para baixo (`-7 / 2` dá `-4`).
+**Divisão.** `GOL / GOL` é divisão inteira em FUT, truncada em direção ao zero
+(`-7 / 2` dá `-3`). O Python não tem esse operador: `/` é real e `//` arredonda para baixo
+(`-7 // 2` dá `-4`). O gerador então emite uma chamada à função de apoio `div_gol`, escrita
+no topo do arquivo apenas nos programas que dividem inteiros:
+
+```python
+def div_gol(a, b):
+    """Divisão inteira de FUT: trunca em direção ao zero (-7 / 2 = -3)."""
+    q = a // b
+    return q + 1 if q < 0 and q * b != a else q
+```
+
+Ela trabalha só com inteiros, então o resultado continua exato para valores grandes — o que
+um `int(a / b)`, que passa por ponto flutuante, não garantiria. Divisão que envolva `MEDIA`
+continua sendo o `/` do Python, que já é real.
 
 Promoção `MEDIA <- GOL` (regra R3) vira uma chamada explícita a `float(...)` no código gerado.
 
@@ -118,7 +130,7 @@ gerados/               código Python gerado para os programas válidos
 | `03_erro_lexico`              | símbolo `@` não reconhecido                            |
 | `04_erro_sintatico`           | declaração sem expressão após `<-`                     |
 | `05_erro_semantico`           | não declarada, redeclaração, tipos incompatíveis       |
-| `06_valido_escopo_texto`      | escopo de JOGADA, sombreamento, textos, `%` na saída   |
+| `06_valido_escopo_texto`      | escopo de JOGADA, sombreamento, textos, `%` e divisão inteira |
 | `07_erro_lexico_igual`        | `=` isolado (atribuição em FUT é `<-`)                 |
 | `08_erro_sintatico_bloco`     | JOGADA sem FIM_JOGADA                                  |
 
