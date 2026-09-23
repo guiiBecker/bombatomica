@@ -6,20 +6,20 @@ da árvore, e os parênteses são inseridos apenas onde a precedência do C
 exige para preservar a estrutura da AST.
 
 Mapeamento de tipos:
-    ATK   -> int
-    FUSAO -> double
-    CARTA -> char[256]   (atribuição via snprintf, comparação via strcmp)
+    GOL   -> int
+    MEDIA -> double
+    NOME  -> char[256]   (atribuição via snprintf, comparação via strcmp)
 """
 
 from . import ast_nos as A
 
 TAM_TEXTO = 256
-TIPO_C = {"ATK": "int", "FUSAO": "double"}
-FORMATO = {"ATK": "%d", "FUSAO": "%g", "CARTA": "%s"}
-FORMATO_LEITURA = {"ATK": "%d", "FUSAO": "%lf", "CARTA": f" %{TAM_TEXTO - 1}[^\\n]"}
+TIPO_C = {"GOL": "int", "MEDIA": "double"}
+FORMATO = {"GOL": "%d", "MEDIA": "%g", "NOME": "%s"}
+FORMATO_LEITURA = {"GOL": "%d", "MEDIA": "%lf", "NOME": f" %{TAM_TEXTO - 1}[^\\n]"}
 PRECEDENCIA = {"+": 1, "-": 1, "*": 2, "/": 2}
 
-# Identificadores válidos em GX mas proibidos/perigosos em C
+# Identificadores válidos em FUT mas proibidos/perigosos em C
 RESERVADAS_C = {
     "auto", "break", "case", "char", "const", "continue", "default", "do", "double",
     "else", "enum", "extern", "float", "for", "goto", "if", "inline", "int", "long",
@@ -40,12 +40,12 @@ class GeradorC:
 
     @staticmethod
     def _id(nome):
-        return f"gx_{nome}" if nome in RESERVADAS_C else nome
+        return f"fut_{nome}" if nome in RESERVADAS_C else nome
 
     # ---------------------------------------------------------- programa
     def gerar(self, prog: A.Programa) -> str:
         self.linhas = [
-            f"/* Gerado pelo transpilador GX a partir do duelo '{prog.nome}' */",
+            f"/* Gerado pelo transpilador FUT a partir da partida '{prog.nome}' */",
             "#include <stdio.h>",
             "#include <string.h>",
             "",
@@ -72,7 +72,7 @@ class GeradorC:
 
     def _gerar_Declaracao(self, no: A.Declaracao):
         nome = self._id(no.nome)
-        if no.tipo_var == "CARTA":
+        if no.tipo_var == "NOME":
             if isinstance(no.valor, A.Texto):
                 self._emitir(f"char {nome}[{TAM_TEXTO}] = {no.valor.valor};")
             else:
@@ -85,7 +85,7 @@ class GeradorC:
 
     def _gerar_Atribuicao(self, no: A.Atribuicao):
         nome = self._id(no.nome)
-        if no.valor.tipo == "CARTA":
+        if no.valor.tipo == "NOME":
             self._copiar_texto(nome, no.valor)
         else:
             self._emitir(f"{nome} = {self._expr(no.valor)};")
@@ -97,7 +97,7 @@ class GeradorC:
         # os tipos de cada variável lida foram anotados pela análise semântica
         for nome, simbolo_tipo in zip(no.nomes, no.tipos):
             alvo = self._id(nome)
-            ref = alvo if simbolo_tipo == "CARTA" else "&" + alvo
+            ref = alvo if simbolo_tipo == "NOME" else "&" + alvo
             self._emitir(f'scanf("{FORMATO_LEITURA[simbolo_tipo]}", {ref});')
 
     def _gerar_Escrita(self, no: A.Escrita):
@@ -138,7 +138,7 @@ class GeradorC:
             return f"-{interno}" if simples else f"-({interno})"
         if isinstance(no, A.Relacional):
             esq, dir_ = self._expr(no.esq), self._expr(no.dir)
-            if no.esq.tipo == "CARTA":
+            if no.esq.tipo == "NOME":
                 return f"strcmp({esq}, {dir_}) {no.op} 0"
             return f"{esq} {no.op} {dir_}"
         if isinstance(no, A.Binaria):

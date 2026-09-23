@@ -1,7 +1,7 @@
 """Exceções das três fases de análise. Cada uma carrega linha e coluna."""
 
 
-class ErroGX(Exception):
+class ErroFUT(Exception):
     categoria = "ERRO"
 
     def __init__(self, mensagem, linha=None, coluna=None):
@@ -20,15 +20,15 @@ class ErroGX(Exception):
         return f"[{self.categoria}]{pos} {self.mensagem}"
 
 
-class ErroLexico(ErroGX):
+class ErroLexico(ErroFUT):
     categoria = "ERRO LÉXICO"
 
 
-class ErroSintatico(ErroGX):
+class ErroSintatico(ErroFUT):
     categoria = "ERRO SINTÁTICO"
 
 
-class ErroSemantico(ErroGX):
+class ErroSemantico(ErroFUT):
     categoria = "ERRO SEMÂNTICO"
 
 

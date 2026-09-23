@@ -15,9 +15,9 @@ from contextlib import contextmanager
 from . import ast_nos as A
 from .erros import ErroSintatico
 
-TIPOS = ("ATK", "FUSAO", "CARTA")
+TIPOS = ("GOL", "MEDIA", "NOME")
 OP_REL = ("IGUAL", "DIFERENTE", "MAIOR", "MAIOR_IGUAL", "MENOR", "MENOR_IGUAL")
-INICIO_INSTRUCAO = ("INVOCO", "ID", "COMPRO", "DECLARO", "ARMADILHA", "FASE_DE_BATALHA")
+INICIO_INSTRUCAO = ("ESCALO", "ID", "RECEBO", "NARRO", "VAR", "PRESSAO")
 
 # Nomes legíveis para mensagens de erro
 DESCRICAO = {
@@ -99,28 +99,28 @@ class Parser:
     # ------------------------------------------------------- produções
     def analisar(self):
         prog = self._programa()
-        self._consumir("EOF", "fim do arquivo após GOTCHA")
+        self._consumir("EOF", "fim do arquivo após APITO_FINAL")
         return prog
 
-    # <Programa> ::= "HORA_DO_DUELO" id { <Instrucao> } "GOTCHA"
+    # <Programa> ::= "APITO_INICIAL" id { <Instrucao> } "APITO_FINAL"
     def _programa(self):
         with self._producao("Programa"):
-            t = self._consumir("HORA_DO_DUELO", "'HORA_DO_DUELO' no início do programa")
-            nome = self._consumir("ID", "nome do duelo (identificador) após HORA_DO_DUELO").lexema
+            t = self._consumir("APITO_INICIAL", "'APITO_INICIAL' no início do programa")
+            nome = self._consumir("ID", "nome da partida (identificador) após APITO_INICIAL").lexema
             corpo = []
             while self._ver(*INICIO_INSTRUCAO):
                 corpo.append(self._instrucao())
-            self._consumir("GOTCHA", "instrução ou 'GOTCHA' (fim do programa)")
+            self._consumir("APITO_FINAL", "instrução ou 'APITO_FINAL' (fim do programa)")
             return A.Programa(nome, corpo, linha=t.linha)
 
-    # <Bloco> ::= "TURNO" { <Instrucao> } "FIM_TURNO"
+    # <Bloco> ::= "JOGADA" { <Instrucao> } "FIM_JOGADA"
     def _bloco(self):
         with self._producao("Bloco"):
-            t = self._consumir("TURNO", "'TURNO' (abertura de bloco)")
+            t = self._consumir("JOGADA", "'JOGADA' (abertura de bloco)")
             instrucoes = []
             while self._ver(*INICIO_INSTRUCAO):
                 instrucoes.append(self._instrucao())
-            self._consumir("FIM_TURNO", "instrução ou 'FIM_TURNO' (fechamento de bloco)")
+            self._consumir("FIM_JOGADA", "instrução ou 'FIM_JOGADA' (fechamento de bloco)")
             return A.Bloco(instrucoes, linha=t.linha)
 
     # <Instrucao> ::= <Declaracao> | <Atribuicao> | <Leitura> | <Escrita>
@@ -128,24 +128,24 @@ class Parser:
     def _instrucao(self):
         with self._producao("Instrucao"):
             tipo = self.atual.tipo
-            if tipo == "INVOCO":
+            if tipo == "ESCALO":
                 return self._declaracao()
             if tipo == "ID":
                 return self._atribuicao()
-            if tipo == "COMPRO":
+            if tipo == "RECEBO":
                 return self._leitura()
-            if tipo == "DECLARO":
+            if tipo == "NARRO":
                 return self._escrita()
-            if tipo == "ARMADILHA":
+            if tipo == "VAR":
                 return self._condicional()
-            if tipo == "FASE_DE_BATALHA":
+            if tipo == "PRESSAO":
                 return self._repeticao()
             self._erro("início de instrução")
 
-    # <Declaracao> ::= "INVOCO" <Tipo> id [ "<-" <Expressao> ] "!"
+    # <Declaracao> ::= "ESCALO" <Tipo> id [ "<-" <Expressao> ] "!"
     def _declaracao(self):
         with self._producao("Declaracao"):
-            t = self._consumir("INVOCO")
+            t = self._consumir("ESCALO")
             tipo_var = self._tipo()
             nome = self._consumir("ID", "nome da variável (identificador)").lexema
             valor = None
@@ -155,12 +155,12 @@ class Parser:
             self._consumir("EXCLAMACAO", "'<-' ou '!' ao fim da declaração")
             return A.Declaracao(tipo_var, nome, valor, linha=t.linha)
 
-    # <Tipo> ::= "ATK" | "FUSAO" | "CARTA"
+    # <Tipo> ::= "GOL" | "MEDIA" | "NOME"
     def _tipo(self):
         with self._producao("Tipo"):
             if self._ver(*TIPOS):
                 return self._consumir(self.atual.tipo).tipo
-            self._erro("tipo (ATK, FUSAO ou CARTA)")
+            self._erro("tipo (GOL, MEDIA ou NOME)")
 
     # <Atribuicao> ::= id "<-" <Expressao> "!"
     def _atribuicao(self):
@@ -171,10 +171,10 @@ class Parser:
             self._consumir("EXCLAMACAO", "'!' ao fim da atribuição")
             return A.Atribuicao(t.lexema, valor, linha=t.linha)
 
-    # <Leitura> ::= "COMPRO" id { "," id } "!"
+    # <Leitura> ::= "RECEBO" id { "," id } "!"
     def _leitura(self):
         with self._producao("Leitura"):
-            t = self._consumir("COMPRO")
+            t = self._consumir("RECEBO")
             primeiro = self._consumir("ID", "variável a ser lida")
             nomes, linhas = [primeiro.lexema], [primeiro.linha]
             while self._ver("VIRGULA"):
@@ -185,10 +185,10 @@ class Parser:
             self._consumir("EXCLAMACAO", "',' ou '!' ao fim da leitura")
             return A.Leitura(nomes, linhas, linha=t.linha)
 
-    # <Escrita> ::= "DECLARO" <Expressao> { "," <Expressao> } "!"
+    # <Escrita> ::= "NARRO" <Expressao> { "," <Expressao> } "!"
     def _escrita(self):
         with self._producao("Escrita"):
-            t = self._consumir("DECLARO")
+            t = self._consumir("NARRO")
             itens = [self._expressao()]
             while self._ver("VIRGULA"):
                 self._consumir("VIRGULA")
@@ -196,25 +196,25 @@ class Parser:
             self._consumir("EXCLAMACAO", "',' ou '!' ao fim da escrita")
             return A.Escrita(itens, linha=t.linha)
 
-    # <Condicional> ::= "ARMADILHA" "(" <Condicao> ")" <Bloco> [ "NEGADA" <Bloco> ]
+    # <Condicional> ::= "VAR" "(" <Condicao> ")" <Bloco> [ "IMPEDIDO" <Bloco> ]
     def _condicional(self):
         with self._producao("Condicional"):
-            t = self._consumir("ARMADILHA")
-            self._consumir("ABRE_PAR", "'(' após ARMADILHA")
+            t = self._consumir("VAR")
+            self._consumir("ABRE_PAR", "'(' após VAR")
             cond = self._condicao()
             self._consumir("FECHA_PAR", "')' após a condição")
             entao = self._bloco()
             senao = None
-            if self._ver("NEGADA"):
-                self._consumir("NEGADA")
+            if self._ver("IMPEDIDO"):
+                self._consumir("IMPEDIDO")
                 senao = self._bloco()
             return A.Se(cond, entao, senao, linha=t.linha)
 
-    # <Repeticao> ::= "FASE_DE_BATALHA" "(" <Condicao> ")" <Bloco>
+    # <Repeticao> ::= "PRESSAO" "(" <Condicao> ")" <Bloco>
     def _repeticao(self):
         with self._producao("Repeticao"):
-            t = self._consumir("FASE_DE_BATALHA")
-            self._consumir("ABRE_PAR", "'(' após FASE_DE_BATALHA")
+            t = self._consumir("PRESSAO")
+            self._consumir("ABRE_PAR", "'(' após PRESSAO")
             cond = self._condicao()
             self._consumir("FECHA_PAR", "')' após a condição")
             corpo = self._bloco()

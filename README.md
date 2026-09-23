@@ -1,10 +1,10 @@
-# GX — linguagem temática Yu-Gi-Oh! GX → C
+# FUT — linguagem temática de futebol → C
 
-Transpilador da linguagem **GX** (inspirada no anime Yu-Gi-Oh! GX) para **C**,
+Transpilador da linguagem **FUT** (inspirada na narração de uma partida de futebol) para **C**,
 desenvolvido para o Trabalho Prático 1 de Linguagens Formais e Compiladores (UNIJUÍ).
 
 ```
-fonte .gx → LÉXICO → tokens → PARSER → AST → SEMÂNTICA → código C
+fonte .fut → LÉXICO → tokens → PARSER → AST → SEMÂNTICA → código C
 ```
 
 ## Pré-requisitos
@@ -15,11 +15,11 @@ fonte .gx → LÉXICO → tokens → PARSER → AST → SEMÂNTICA → código C
 ## Uso
 
 ```bash
-python3 gxc.py testes/02_valido_completo.gx                 # gera testes/02_valido_completo.c
-python3 gxc.py testes/02_valido_completo.gx -o saida.c      # escolhe a saída
-python3 gxc.py testes/01_valido_basico.gx --executar        # gera, compila e executa
-python3 gxc.py testes/01_valido_basico.gx --tokens --arvore --ast --simbolos --stdout
-python3 run_testes.py                                       # roda a suíte inteira
+python3 futc.py testes/02_valido_completo.fut                 # gera testes/02_valido_completo.c
+python3 futc.py testes/02_valido_completo.fut -o saida.c      # escolhe a saída
+python3 futc.py testes/01_valido_basico.fut --executar        # gera, compila e executa
+python3 futc.py testes/01_valido_basico.fut --tokens --arvore --ast --simbolos --stdout
+python3 run_testes.py                                         # roda a suíte inteira
 ```
 
 | Opção        | Mostra                                                     |
@@ -31,55 +31,55 @@ python3 run_testes.py                                       # roda a suíte inte
 | `--stdout`   | o código C gerado no terminal                              |
 | `--executar` | compila com gcc e executa o programa                        |
 
-Compilação manual: `gcc -Wall -o duelo gerados/02_valido_completo.c && ./duelo`
+Compilação manual: `gcc -Wall -o jogo gerados/02_valido_completo.c && ./jogo`
 
 ## Exemplo
 
 ```
-HORA_DO_DUELO primeiro_duelo
-    INVOCO ATK lp <- 4000!
-    FASE_DE_BATALHA (lp > 0)
-    TURNO
-        lp <- lp - 1000 * 2!
-        DECLARO "LP restante: ", lp!
-    FIM_TURNO
-    ARMADILHA (lp < 0)
-    TURNO
-        DECLARO "Overkill!"!
-    FIM_TURNO
-    NEGADA
-    TURNO
-        DECLARO "Exato!"!
-    FIM_TURNO
-GOTCHA
+APITO_INICIAL primeira_partida
+    ESCALO GOL minutos <- 90!
+    PRESSAO (minutos > 0)
+    JOGADA
+        minutos <- minutos - 15 * 2!
+        NARRO "Minutos restantes: ", minutos!
+    FIM_JOGADA
+    VAR (minutos < 0)
+    JOGADA
+        NARRO "Acrescimos!"!
+    FIM_JOGADA
+    IMPEDIDO
+    JOGADA
+        NARRO "No tempo certo!"!
+    FIM_JOGADA
+APITO_FINAL
 ```
 
 ## Resumo da linguagem
 
-| GX                                   | Significado            | C gerado                 |
-|--------------------------------------|------------------------|--------------------------|
-| `HORA_DO_DUELO nome ... GOTCHA`      | programa               | `int main(void) {...}`   |
-| `INVOCO ATK x <- 1!`                 | declaração inteiro     | `int x = 1;`             |
-| `INVOCO FUSAO y <- 1.5!`             | declaração real        | `double y = 1.5;`        |
-| `INVOCO CARTA s <- "Neos"!`          | declaração texto       | `char s[256] = "Neos";`  |
-| `x <- x + 1!`                        | atribuição             | `x = x + 1;`             |
-| `COMPRO x, s!`                       | entrada                | `scanf(...)` por variável|
-| `DECLARO "x = ", x!`                 | saída (com `\n`)       | `printf("x = %d\n", x);` |
-| `ARMADILHA (c) TURNO...FIM_TURNO NEGADA TURNO...FIM_TURNO` | if/else | `if (c) {...} else {...}` |
-| `FASE_DE_BATALHA (c) TURNO...FIM_TURNO` | while               | `while (c) {...}`        |
-| `// ...`                             | comentário             | (descartado)             |
+| FUT                                   | Significado            | C gerado                  |
+|---------------------------------------|------------------------|---------------------------|
+| `APITO_INICIAL nome ... APITO_FINAL`  | programa               | `int main(void) {...}`    |
+| `ESCALO GOL x <- 1!`                  | declaração inteiro     | `int x = 1;`              |
+| `ESCALO MEDIA y <- 1.5!`              | declaração real        | `double y = 1.5;`         |
+| `ESCALO NOME s <- "Pele"!`            | declaração texto       | `char s[256] = "Pele";`   |
+| `x <- x + 1!`                         | atribuição             | `x = x + 1;`              |
+| `RECEBO x, s!`                        | entrada                | `scanf(...)` por variável |
+| `NARRO "x = ", x!`                    | saída (com `\n`)       | `printf("x = %d\n", x);`  |
+| `VAR (c) JOGADA...FIM_JOGADA IMPEDIDO JOGADA...FIM_JOGADA` | if/else | `if (c) {...} else {...}` |
+| `PRESSAO (c) JOGADA...FIM_JOGADA`     | while                  | `while (c) {...}`         |
+| `// ...`                              | comentário             | (descartado)              |
 
 ## Estrutura
 
 ```
-gxc.py              ponto de entrada (linha de comando)
+futc.py             ponto de entrada (linha de comando)
 run_testes.py       executa a suíte de testes
-gx/lexer.py         analisador léxico (AFD manual, maior casamento)
-gx/parser.py        analisador sintático LL(1) por descida recursiva + árvore de derivação
-gx/ast_nos.py       nós da AST e impressão da árvore
-gx/semantico.py     tabela de símbolos com escopos e verificação de tipos
-gx/gerador_c.py     geração de C a partir da AST
-gx/erros.py         erros léxicos, sintáticos e semânticos
+fut/lexer.py        analisador léxico (AFD manual, maior casamento)
+fut/parser.py       analisador sintático LL(1) por descida recursiva + árvore de derivação
+fut/ast_nos.py      nós da AST e impressão da árvore
+fut/semantico.py    tabela de símbolos com escopos e verificação de tipos
+fut/gerador_c.py    geração de C a partir da AST
+fut/erros.py        erros léxicos, sintáticos e semânticos
 testes/             01–05 (obrigatórios) e 06–08 (extras)
 gerados/            código C gerado para os programas válidos
 ```
@@ -93,6 +93,6 @@ gerados/            código C gerado para os programas válidos
 | `03_erro_lexico`              | símbolo `@` não reconhecido                            |
 | `04_erro_sintatico`           | declaração sem expressão após `<-`                     |
 | `05_erro_semantico`           | não declarada, redeclaração, tipos incompatíveis       |
-| `06_valido_escopo_texto`      | escopo de TURNO, sombreamento, textos, `%` na saída    |
-| `07_erro_lexico_igual`        | `=` isolado (atribuição em GX é `<-`)                  |
-| `08_erro_sintatico_bloco`     | TURNO sem FIM_TURNO                                    |
+| `06_valido_escopo_texto`      | escopo de JOGADA, sombreamento, textos, `%` na saída   |
+| `07_erro_lexico_igual`        | `=` isolado (atribuição em FUT é `<-`)                 |
+| `08_erro_sintatico_bloco`     | JOGADA sem FIM_JOGADA                                  |

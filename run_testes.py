@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Executa a suíte de testes.
 
-Cada .gx em testes/ declara na 1ª linha o resultado esperado:
+Cada .fut em testes/ declara na 1ª linha o resultado esperado:
     // ESPERADO: OK | ERRO LÉXICO | ERRO SINTÁTICO | ERRO SEMÂNTICO
 Para os válidos, o C gerado vai para gerados/ e é verificado com gcc (se houver).
 """
@@ -18,14 +18,14 @@ RAIZ = os.path.dirname(os.path.abspath(__file__))
 def main():
     gcc = shutil.which("gcc") or shutil.which("cc") or shutil.which("clang")
     os.makedirs(os.path.join(RAIZ, "gerados"), exist_ok=True)
-    fontes = sorted(glob.glob(os.path.join(RAIZ, "testes", "*.gx")))
+    fontes = sorted(glob.glob(os.path.join(RAIZ, "testes", "*.fut")))
     falhas = 0
     for fonte in fontes:
         nome = os.path.splitext(os.path.basename(fonte))[0]
         with open(fonte, encoding="utf-8") as f:
             esperado = f.readline().split("ESPERADO:")[1].strip()
         saida_c = os.path.join(RAIZ, "gerados", nome + ".c")
-        r = subprocess.run([sys.executable, os.path.join(RAIZ, "gxc.py"), fonte, "-o", saida_c],
+        r = subprocess.run([sys.executable, os.path.join(RAIZ, "futc.py"), fonte, "-o", saida_c],
                            capture_output=True, text=True, encoding="utf-8")
         mensagem = (r.stderr or r.stdout).strip().splitlines()
         if esperado == "OK":

@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""gxc — transpilador da linguagem GX (tema Yu-Gi-Oh! GX) para C.
+"""futc — transpilador da linguagem FUT (tema futebol) para C.
 
-Pipeline:  fonte .gx -> LÉXICO -> tokens -> PARSER -> AST -> SEMÂNTICA -> C
+Pipeline:  fonte .fut -> LÉXICO -> tokens -> PARSER -> AST -> SEMÂNTICA -> C
 
 Uso:
-    python3 gxc.py programa.gx                 gera programa.c ao lado do fonte
-    python3 gxc.py programa.gx -o saida.c      escolhe o arquivo de saída
-    python3 gxc.py programa.gx --tokens        mostra a tabela de tokens
-    python3 gxc.py programa.gx --arvore        mostra a árvore de derivação
-    python3 gxc.py programa.gx --ast           mostra a AST
-    python3 gxc.py programa.gx --simbolos      mostra a tabela de símbolos
-    python3 gxc.py programa.gx --executar      gera, compila com gcc e executa
+    python3 futc.py programa.fut                 gera programa.c ao lado do fonte
+    python3 futc.py programa.fut -o saida.c      escolhe o arquivo de saída
+    python3 futc.py programa.fut --tokens        mostra a tabela de tokens
+    python3 futc.py programa.fut --arvore        mostra a árvore de derivação
+    python3 futc.py programa.fut --ast           mostra a AST
+    python3 futc.py programa.fut --simbolos      mostra a tabela de símbolos
+    python3 futc.py programa.fut --executar      gera, compila com gcc e executa
 """
 
 import argparse
@@ -19,12 +19,12 @@ import shutil
 import subprocess
 import sys
 
-from gx.ast_nos import formatar_ast
-from gx.erros import ErroGX, ErrosSemanticos
-from gx.gerador_c import gerar_c
-from gx.lexer import Lexer
-from gx.parser import Parser
-from gx.semantico import AnalisadorSemantico
+from fut.ast_nos import formatar_ast
+from fut.erros import ErroFUT, ErrosSemanticos
+from fut.gerador_c import gerar_c
+from fut.lexer import Lexer
+from fut.parser import Parser
+from fut.semantico import AnalisadorSemantico
 
 
 def secao(titulo):
@@ -32,8 +32,8 @@ def secao(titulo):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Transpilador GX -> C")
-    ap.add_argument("fonte", help="arquivo .gx de entrada")
+    ap = argparse.ArgumentParser(description="Transpilador FUT -> C")
+    ap.add_argument("fonte", help="arquivo .fut de entrada")
     ap.add_argument("-o", "--saida", help="arquivo .c de saída")
     ap.add_argument("--tokens", action="store_true", help="exibe os tokens reconhecidos")
     ap.add_argument("--arvore", action="store_true", help="exibe a árvore de derivação")
@@ -80,7 +80,7 @@ def main(argv=None):
             print(erro, file=sys.stderr)
         print(f"\n{len(e.erros)} erro(s) semântico(s). Nenhum código foi gerado.", file=sys.stderr)
         return 1
-    except ErroGX as e:
+    except ErroFUT as e:
         print(e, file=sys.stderr)
         print("\nCompilação interrompida. Nenhum código foi gerado.", file=sys.stderr)
         return 1

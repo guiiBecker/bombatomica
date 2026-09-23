@@ -1,4 +1,4 @@
-"""Analisador léxico da linguagem GX.
+"""Analisador léxico da linguagem FUT.
 
 Implementado à mão, caractere a caractere, como a simulação de um autômato
 finito determinístico. Cada ramo de `proximo_token` corresponde a um estado
@@ -15,19 +15,19 @@ from .erros import ErroLexico
 
 # Palavras reservadas: lexema -> tipo do token
 PALAVRAS_RESERVADAS = {
-    "HORA_DO_DUELO": "HORA_DO_DUELO",   # início do programa
-    "GOTCHA": "GOTCHA",                 # fim do programa
-    "TURNO": "TURNO",                   # abre bloco
-    "FIM_TURNO": "FIM_TURNO",           # fecha bloco
-    "INVOCO": "INVOCO",                 # declaração de variável
-    "ATK": "ATK",                       # tipo inteiro
-    "FUSAO": "FUSAO",                   # tipo real
-    "CARTA": "CARTA",                   # tipo texto
-    "COMPRO": "COMPRO",                 # entrada (leitura)
-    "DECLARO": "DECLARO",               # saída (escrita)
-    "ARMADILHA": "ARMADILHA",           # condicional (if)
-    "NEGADA": "NEGADA",                 # alternativa (else)
-    "FASE_DE_BATALHA": "FASE_DE_BATALHA",  # repetição (while)
+    "APITO_INICIAL": "APITO_INICIAL",   # início do programa
+    "APITO_FINAL": "APITO_FINAL",       # fim do programa
+    "JOGADA": "JOGADA",                 # abre bloco
+    "FIM_JOGADA": "FIM_JOGADA",         # fecha bloco
+    "ESCALO": "ESCALO",                 # declaração de variável
+    "GOL": "GOL",                       # tipo inteiro
+    "MEDIA": "MEDIA",                   # tipo real
+    "NOME": "NOME",                     # tipo texto
+    "RECEBO": "RECEBO",                 # entrada (leitura)
+    "NARRO": "NARRO",                   # saída (escrita)
+    "VAR": "VAR",                       # condicional (if)
+    "IMPEDIDO": "IMPEDIDO",             # alternativa (else)
+    "PRESSAO": "PRESSAO",               # repetição (while)
 }
 
 # Operadores de dois caracteres (testados primeiro: longest match)

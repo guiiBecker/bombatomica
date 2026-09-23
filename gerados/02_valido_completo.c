@@ -1,38 +1,38 @@
-/* Gerado pelo transpilador GX a partir do duelo 'duelo_na_academia' */
+/* Gerado pelo transpilador FUT a partir da partida 'final_do_campeonato' */
 #include <stdio.h>
 #include <string.h>
 
 int main(void) {
-    char duelista[256] = "";
-    int lp_rival = 4000;
-    int ataque = 0;
-    int turno = 1;
-    double multiplicador = 1.5;
-    printf("Nome do duelista:\n");
-    scanf(" %255[^\n]", duelista);
-    printf("ATK do monstro:\n");
-    scanf("%d", &ataque);
-    if (ataque < 0) {
-        ataque = -ataque;
+    char tecnico[256] = "";
+    int minutos_restantes = 90;
+    int ritmo = 0;
+    int minuto = 1;
+    double fator_torcida = 1.5;
+    printf("Nome do tecnico:\n");
+    scanf(" %255[^\n]", tecnico);
+    printf("Ritmo do ataque:\n");
+    scanf("%d", &ritmo);
+    if (ritmo < 0) {
+        ritmo = -ritmo;
     }
     int sem_parenteses = 2 + 3 * 4;
     int com_parenteses = (2 + 3) * 4;
     printf("2 + 3 * 4 = %d | (2 + 3) * 4 = %d\n", sem_parenteses, com_parenteses);
-    while (lp_rival > 0) {
-        int dano = ataque + turno * 100;
-        lp_rival = lp_rival - dano;
-        printf("Turno %d: dano %d, LP do rival = %d\n", turno, dano, lp_rival);
-        turno = turno + 1;
+    while (minutos_restantes > 0) {
+        int avanco = ritmo + minuto * 10;
+        minutos_restantes = minutos_restantes - avanco;
+        printf("Lance %d: avanco %d, restam %d\n", minuto, avanco, minutos_restantes);
+        minuto = minuto + 1;
     }
-    if (turno - 1 <= 2) {
-        printf("Vitoria rapida de %s! Gotcha!\n", duelista);
+    if (minuto - 1 <= 2) {
+        printf("Vitoria tranquila de %s! Que golaco!\n", tecnico);
     } else {
-        printf("%s venceu em %d turnos.\n", duelista, turno - 1);
+        printf("%s sofreu ate o apito: %d lances.\n", tecnico, minuto - 1);
     }
-    if (strcmp(duelista, "Jaden") == 0) {
-        printf("Bonus da Slifer Vermelho: %g\n", ataque * multiplicador);
+    if (strcmp(tecnico, "Tite") == 0) {
+        printf("Bonus da torcida: %g\n", ritmo * fator_torcida);
     } else {
-        printf("Dano medio por turno: %d\n", (4000 - lp_rival) / (turno - 1));
+        printf("Avanco medio por lance: %d\n", (90 - minutos_restantes) / (minuto - 1));
     }
     return 0;
 }

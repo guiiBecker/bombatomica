@@ -1,6 +1,6 @@
 // ESPERADO: ERRO SINTÁTICO
 // Teste 4: declaração termina sem expressão após '<-'
-HORA_DO_DUELO duelo_invalido
-    INVOCO ATK lp <- !
-    DECLARO lp!
-GOTCHA
+APITO_INICIAL partida_invalida
+    ESCALO GOL gols <- !
+    NARRO gols!
+APITO_FINAL

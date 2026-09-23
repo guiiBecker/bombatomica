@@ -12,9 +12,15 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 
-@dataclass
 class No:
-    linha: int = field(default=0, kw_only=True)
+    """Base de todos os nós.
+
+    `linha` não é campo desta classe: cada subclasse a declara por último, com
+    default, para que campos obrigatórios possam vir antes (a alternativa,
+    `kw_only=True`, só existe a partir do Python 3.10).
+    """
+
+    linha: int = 0
 
 
 # ------------------------------------------------------------- estrutura
@@ -22,25 +28,29 @@ class No:
 class Programa(No):
     nome: str
     corpo: List[No]
+    linha: int = 0
 
 
 @dataclass
 class Bloco(No):
     instrucoes: List[No]
+    linha: int = 0
 
 
 # ------------------------------------------------------------ instruções
 @dataclass
 class Declaracao(No):
-    tipo_var: str               # 'ATK' | 'FUSAO' | 'CARTA'
+    tipo_var: str               # 'GOL' | 'MEDIA' | 'NOME'
     nome: str
     valor: Optional[No] = None
+    linha: int = 0
 
 
 @dataclass
 class Atribuicao(No):
     nome: str
     valor: No
+    linha: int = 0
 
 
 @dataclass
@@ -48,11 +58,13 @@ class Leitura(No):
     nomes: List[str]
     linhas: List[int] = field(default_factory=list)
     tipos: List[str] = field(default_factory=list)   # anotado pela semântica
+    linha: int = 0
 
 
 @dataclass
 class Escrita(No):
     itens: List[No]
+    linha: int = 0
 
 
 @dataclass
@@ -60,12 +72,14 @@ class Se(No):
     condicao: No
     entao: Bloco
     senao: Optional[Bloco] = None
+    linha: int = 0
 
 
 @dataclass
 class Enquanto(No):
     condicao: No
     corpo: Bloco
+    linha: int = 0
 
 
 # ------------------------------------------------------------ expressões
@@ -75,6 +89,7 @@ class Relacional(No):
     esq: No
     dir: No
     tipo: Optional[str] = None
+    linha: int = 0
 
 
 @dataclass
@@ -83,36 +98,42 @@ class Binaria(No):
     esq: No
     dir: No
     tipo: Optional[str] = None
+    linha: int = 0
 
 
 @dataclass
 class Negativo(No):
     expr: No
     tipo: Optional[str] = None
+    linha: int = 0
 
 
 @dataclass
 class Variavel(No):
     nome: str
     tipo: Optional[str] = None
+    linha: int = 0
 
 
 @dataclass
 class NumInt(No):
     valor: str
-    tipo: Optional[str] = "ATK"
+    tipo: Optional[str] = "GOL"
+    linha: int = 0
 
 
 @dataclass
 class NumReal(No):
     valor: str
-    tipo: Optional[str] = "FUSAO"
+    tipo: Optional[str] = "MEDIA"
+    linha: int = 0
 
 
 @dataclass
 class Texto(No):
     valor: str                  # lexema com aspas e escapes, ex.: "Oi\n"
-    tipo: Optional[str] = "CARTA"
+    tipo: Optional[str] = "NOME"
+    linha: int = 0
 
 
 # ------------------------------------------------------ impressão da AST

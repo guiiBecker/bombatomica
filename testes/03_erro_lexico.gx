@@ -1,7 +1,0 @@
-// ESPERADO: ERRO LÉXICO
-// Teste 3: '@' não pertence a nenhum padrão de token
-HORA_DO_DUELO duelo_invalido
-    INVOCO ATK lp <- 4000!
-    lp <- lp - 500 @ 2!
-    DECLARO lp!
-GOTCHA

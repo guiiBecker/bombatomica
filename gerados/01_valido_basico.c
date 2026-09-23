@@ -1,16 +1,17 @@
-/* Gerado pelo transpilador GX a partir do duelo 'primeiro_duelo' */
+/* Gerado pelo transpilador FUT a partir da partida 'primeira_partida' */
 #include <stdio.h>
 #include <string.h>
 
 int main(void) {
-    int lp_jaden = 4000;
-    int dano = 0;
-    double bonus_campo = 1.5;
-    char heroi[256] = "Elemental HERO Flame Wingman";
-    dano = 2100;
-    lp_jaden = lp_jaden - dano;
-    printf("Invoco %s!\n", heroi);
-    printf("LP do Jaden apos o ataque: %d\n", lp_jaden);
-    printf("Ataque com bonus de campo: %g\n", dano * bonus_campo);
+    int gols_casa = 3;
+    int gols_fora = 0;
+    int saldo = 0;
+    double posse_de_bola = 62.5;
+    char artilheiro[256] = "Ronaldo Fenomeno";
+    gols_fora = 1;
+    saldo = gols_casa - gols_fora;
+    printf("Golaco de %s!\n", artilheiro);
+    printf("Saldo da partida: %d\n", saldo);
+    printf("Gols ponderados pela posse: %g\n", gols_casa * posse_de_bola);
     return 0;
 }

@@ -6,24 +6,25 @@ expressar por ser livre de contexto:
   R1. Variável deve ser declarada antes do uso.
   R2. Não pode haver duas declarações do mesmo nome no mesmo escopo.
   R3. Atribuição/inicialização exige tipos compatíveis:
-        ATK   <- ATK
-        FUSAO <- ATK | FUSAO      (inteiro é promovido a real)
-        CARTA <- CARTA
-  R4. + - * / e o '-' unário só aceitam operandos numéricos (ATK/FUSAO).
-      ATK op ATK = ATK;  qualquer mistura com FUSAO = FUSAO.
+        GOL   <- GOL
+        MEDIA <- GOL | MEDIA      (inteiro é promovido a real)
+        NOME  <- NOME
+  R4. + - * / e o '-' unário só aceitam operandos numéricos (GOL/MEDIA).
+      GOL op GOL = GOL;  qualquer mistura com MEDIA = MEDIA.
   R5. Comparações: numérico com numérico (todos os operadores) ou
-      CARTA com CARTA (apenas == e !=).
+      NOME com NOME (apenas == e !=).
   R6. Divisão por zero literal (ex.: x / 0) é rejeitada.
 
-Cada TURNO abre um novo escopo; variáveis de escopos externos são visíveis
+Cada JOGADA abre um novo escopo; variáveis de escopos externos são visíveis
 nos internos. Todos os erros encontrados são reportados de uma vez.
 """
 
 from . import ast_nos as A
 from .erros import ErroSemantico, ErrosSemanticos
 
-NUMERICOS = ("ATK", "FUSAO")
-NOME_TIPO = {"ATK": "ATK (inteiro)", "FUSAO": "FUSAO (real)", "CARTA": "CARTA (texto)"}
+NUMERICOS = ("GOL", "MEDIA")
+DESCRICAO_TIPO = {"GOL": "GOL (inteiro)", "MEDIA": "MEDIA (real)",
+                  "NOME": "NOME (texto)"}
 
 
 class Simbolo:
@@ -87,7 +88,7 @@ class AnalisadorSemantico:
 
     def _instrucao(self, no):
         if isinstance(no, A.Declaracao):
-            # o valor é avaliado ANTES de declarar: "INVOCO ATK x <- x!" é erro
+            # o valor é avaliado ANTES de declarar: "ESCALO GOL x <- x!" é erro
             if no.valor is not None:
                 t = self._expr(no.valor)
                 self._compativel(no.tipo_var, t, f"inicialização de '{no.nome}'", no.linha)
@@ -122,17 +123,17 @@ class AnalisadorSemantico:
         s = self.tabela.buscar(nome)
         if s is None:
             self._erro(f"variável '{nome}' usada sem declaração — regra R1: "
-                       f"declare com 'INVOCO <tipo> {nome}!' antes de usar", linha)
+                       f"declare com 'ESCALO <tipo> {nome}!' antes de usar", linha)
         return s
 
     def _compativel(self, destino, origem, contexto, linha):
         if origem is None:           # erro já reportado na expressão
             return
-        ok = (destino == origem) or (destino == "FUSAO" and origem == "ATK")
+        ok = (destino == origem) or (destino == "MEDIA" and origem == "GOL")
         if not ok:
-            extra = " (perda da parte fracionária)" if destino == "ATK" and origem == "FUSAO" else ""
-            self._erro(f"tipos incompatíveis na {contexto}: esperado {NOME_TIPO[destino]}, "
-                       f"obtido {NOME_TIPO[origem]}{extra} — regra R3", linha)
+            extra = " (perda da parte fracionária)" if destino == "GOL" and origem == "MEDIA" else ""
+            self._erro(f"tipos incompatíveis na {contexto}: esperado {DESCRICAO_TIPO[destino]}, "
+                       f"obtido {DESCRICAO_TIPO[origem]}{extra} — regra R3", linha)
 
     # ----------------------------------------------------------- expressões
     def _expr(self, no):
@@ -150,8 +151,8 @@ class AnalisadorSemantico:
             return s.tipo if s else None
         if isinstance(no, A.Negativo):
             t = self._expr(no.expr)
-            if t == "CARTA":
-                self._erro("operador '-' unário não se aplica a CARTA (texto) — regra R4", no.linha)
+            if t == "NOME":
+                self._erro("operador '-' unário não se aplica a NOME (texto) — regra R4", no.linha)
                 return None
             return t
         if isinstance(no, A.Binaria):
@@ -160,24 +161,24 @@ class AnalisadorSemantico:
                 self._erro("divisão por zero constante — regra R6", no.linha)
             if te is None or td is None:
                 return None
-            if te == "CARTA" or td == "CARTA":
-                self._erro(f"operador '{no.op}' não se aplica a CARTA (texto): "
-                           f"{NOME_TIPO[te]} {no.op} {NOME_TIPO[td]} — regra R4", no.linha)
+            if te == "NOME" or td == "NOME":
+                self._erro(f"operador '{no.op}' não se aplica a NOME (texto): "
+                           f"{DESCRICAO_TIPO[te]} {no.op} {DESCRICAO_TIPO[td]} — regra R4", no.linha)
                 return None
-            return "FUSAO" if "FUSAO" in (te, td) else "ATK"
+            return "MEDIA" if "MEDIA" in (te, td) else "GOL"
         if isinstance(no, A.Relacional):
             te, td = self._expr(no.esq), self._expr(no.dir)
             if te is None or td is None:
                 return None
             if te in NUMERICOS and td in NUMERICOS:
-                return "ATK"
-            if te == "CARTA" and td == "CARTA":
+                return "GOL"
+            if te == "NOME" and td == "NOME":
                 if no.op in ("==", "!="):
-                    return "ATK"
+                    return "GOL"
                 self._erro(f"textos só podem ser comparados com == ou !=, não com '{no.op}' "
                            "— regra R5", no.linha)
                 return None
-            self._erro(f"comparação entre tipos incompatíveis: {NOME_TIPO[te]} {no.op} "
-                       f"{NOME_TIPO[td]} — regra R5", no.linha)
+            self._erro(f"comparação entre tipos incompatíveis: {DESCRICAO_TIPO[te]} {no.op} "
+                       f"{DESCRICAO_TIPO[td]} — regra R5", no.linha)
             return None
         raise TypeError(f"nó inesperado: {no!r}")

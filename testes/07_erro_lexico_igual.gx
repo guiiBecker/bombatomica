@@ -1,5 +1,0 @@
-// ESPERADO: ERRO LÉXICO
-// Teste extra: '=' isolado não é token de GX (atribuição é '<-')
-HORA_DO_DUELO erro
-    INVOCO ATK lp = 4000!
-GOTCHA
