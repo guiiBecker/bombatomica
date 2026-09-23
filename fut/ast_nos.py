@@ -5,7 +5,8 @@ pontuação ('!', '(', ')', ',') e palavras-chave desaparecem; a precedência do
 operadores fica codificada na forma da árvore (quem está mais fundo é avaliado
 primeiro).
 
-O campo `tipo` dos nós de expressão é preenchido pela análise semântica.
+Os campos `tipo` (nós de expressão) e `simbolo` (nós que mencionam variáveis)
+são preenchidos pela análise semântica.
 """
 
 from dataclasses import dataclass, field
@@ -43,6 +44,7 @@ class Declaracao(No):
     tipo_var: str               # 'GOL' | 'MEDIA' | 'NOME'
     nome: str
     valor: Optional[No] = None
+    simbolo: Optional[object] = None    # Simbolo, anotado pela semântica
     linha: int = 0
 
 
@@ -50,6 +52,7 @@ class Declaracao(No):
 class Atribuicao(No):
     nome: str
     valor: No
+    simbolo: Optional[object] = None    # Simbolo, anotado pela semântica
     linha: int = 0
 
 
@@ -57,7 +60,7 @@ class Atribuicao(No):
 class Leitura(No):
     nomes: List[str]
     linhas: List[int] = field(default_factory=list)
-    tipos: List[str] = field(default_factory=list)   # anotado pela semântica
+    simbolos: List[object] = field(default_factory=list)   # anotado pela semântica
     linha: int = 0
 
 
@@ -112,6 +115,7 @@ class Negativo(No):
 class Variavel(No):
     nome: str
     tipo: Optional[str] = None
+    simbolo: Optional[object] = None    # Simbolo, anotado pela semântica
     linha: int = 0
 
 

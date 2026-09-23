@@ -17,6 +17,10 @@ expressar por ser livre de contexto:
 
 Cada JOGADA abre um novo escopo; variáveis de escopos externos são visíveis
 nos internos. Todos os erros encontrados são reportados de uma vez.
+
+Além de validar, esta fase *resolve* nomes: cada nó que menciona uma variável
+recebe o campo `simbolo` apontando para a declaração correspondente. É isso que
+permite ao gerador distinguir duas variáveis homônimas de escopos diferentes.
 """
 
 from . import ast_nos as A
@@ -49,13 +53,18 @@ class TabelaSimbolos:
         self.escopos.pop()
 
     def declarar(self, nome, tipo, linha):
+        """Declara `nome` no escopo atual.
+
+        Devolve o par (símbolo, conflito): em caso de redeclaração o símbolo
+        novo é None e `conflito` é o que já ocupava o nome neste escopo.
+        """
         atual = self.escopos[-1]
         if nome in atual:
-            return atual[nome]           # conflito: devolve o símbolo existente
+            return None, atual[nome]
         s = Simbolo(nome, tipo, linha, len(self.escopos) - 1)
         atual[nome] = s
         self.historico.append(s)
-        return None
+        return s, None
 
     def buscar(self, nome):
         for escopo in reversed(self.escopos):
@@ -92,21 +101,22 @@ class AnalisadorSemantico:
             if no.valor is not None:
                 t = self._expr(no.valor)
                 self._compativel(no.tipo_var, t, f"inicialização de '{no.nome}'", no.linha)
-            existente = self.tabela.declarar(no.nome, no.tipo_var, no.linha)
-            if existente:
+            simbolo, conflito = self.tabela.declarar(no.nome, no.tipo_var, no.linha)
+            if conflito:
                 self._erro(f"variável '{no.nome}' já declarada neste escopo "
-                           f"(linha {existente.linha}) — regra R2: declaração duplicada",
+                           f"(linha {conflito.linha}) — regra R2: declaração duplicada",
                            no.linha)
+            no.simbolo = simbolo or conflito
         elif isinstance(no, A.Atribuicao):
             t = self._expr(no.valor)
             s = self._usar(no.nome, no.linha)
+            no.simbolo = s
             if s:
                 self._compativel(s.tipo, t, f"atribuição a '{no.nome}'", no.linha)
         elif isinstance(no, A.Leitura):
-            no.tipos = []
+            no.simbolos = []
             for nome, linha in zip(no.nomes, no.linhas or [no.linha] * len(no.nomes)):
-                s = self._usar(nome, linha)
-                no.tipos.append(s.tipo if s else None)
+                no.simbolos.append(self._usar(nome, linha))
         elif isinstance(no, A.Escrita):
             for item in no.itens:
                 self._expr(item)
@@ -148,6 +158,7 @@ class AnalisadorSemantico:
             return no.tipo
         if isinstance(no, A.Variavel):
             s = self._usar(no.nome, no.linha)
+            no.simbolo = s
             return s.tipo if s else None
         if isinstance(no, A.Negativo):
             t = self._expr(no.expr)
