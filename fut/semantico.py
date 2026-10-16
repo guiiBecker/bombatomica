@@ -14,6 +14,11 @@ expressar por ser livre de contexto:
   R5. Comparações: numérico com numérico (todos os operadores) ou
       NOME com NOME (apenas == e !=).
   R6. Divisão por zero literal (ex.: x / 0) é rejeitada.
+  R7. Condições (comparações e suas combinações com E, OU e NAO) têm um tipo
+      lógico próprio, LOGICO, que só existe dentro de VAR e PRESSAO:
+        - VAR e PRESSAO exigem uma condição: 'VAR (x)' é erro;
+        - E, OU e NAO só aceitam condições: 'x E y' é erro;
+        - uma condição não pode ser guardada, narrada nem comparada.
 
 Cada JOGADA abre um novo escopo; variáveis de escopos externos são visíveis
 nos internos. Todos os erros encontrados são reportados de uma vez.
@@ -28,7 +33,7 @@ from .erros import ErroSemantico, ErrosSemanticos
 
 NUMERICOS = ("GOL", "MEDIA")
 DESCRICAO_TIPO = {"GOL": "GOL (inteiro)", "MEDIA": "MEDIA (real)",
-                  "NOME": "NOME (texto)"}
+                  "NOME": "NOME (texto)", "LOGICO": "condição"}
 
 
 class Simbolo:
@@ -119,15 +124,23 @@ class AnalisadorSemantico:
                 no.simbolos.append(self._usar(nome, linha))
         elif isinstance(no, A.Escrita):
             for item in no.itens:
-                self._expr(item)
+                if self._expr(item) == "LOGICO":
+                    self._erro("NARRO não aceita condições, só valores GOL, MEDIA ou NOME "
+                               "— regra R7", no.linha)
         elif isinstance(no, A.Se):
-            self._expr(no.condicao)
+            self._condicao(no.condicao, "VAR")
             self._bloco(no.entao)
             if no.senao is not None:
                 self._bloco(no.senao)
         elif isinstance(no, A.Enquanto):
-            self._expr(no.condicao)
+            self._condicao(no.condicao, "PRESSAO")
             self._bloco(no.corpo)
+
+    def _condicao(self, no, comando):
+        t = self._expr(no)
+        if t is not None and t != "LOGICO":
+            self._erro(f"a condição de {comando} deve ser uma comparação (ex.: x > 0), "
+                       f"obtido {DESCRICAO_TIPO[t]} — regra R7", no.linha)
 
     def _usar(self, nome, linha):
         s = self.tabela.buscar(nome)
@@ -139,7 +152,11 @@ class AnalisadorSemantico:
     def _compativel(self, destino, origem, contexto, linha):
         if origem is None:           # erro já reportado na expressão
             return
-        ok = (destino == origem) or (destino == "MEDIA" and origem == "GOL")
+        if origem == "LOGICO":
+            self._erro(f"uma condição não pode ser usada na {contexto}: FUT não tem "
+                       "variáveis lógicas — regra R7", linha)
+            return
+        ok =(destino == origem) or (destino == "MEDIA" and origem == "GOL")
         if not ok:
             extra = " (perda da parte fracionária)" if destino == "GOL" and origem == "MEDIA" else ""
             self._erro(f"tipos incompatíveis na {contexto}: esperado {DESCRICAO_TIPO[destino]}, "
@@ -162,8 +179,9 @@ class AnalisadorSemantico:
             return s.tipo if s else None
         if isinstance(no, A.Negativo):
             t = self._expr(no.expr)
-            if t == "NOME":
-                self._erro("operador '-' unário não se aplica a NOME (texto) — regra R4", no.linha)
+            if t is not None and t not in NUMERICOS:
+                self._erro(f"operador '-' unário não se aplica a {DESCRICAO_TIPO[t]} — regra R4",
+                           no.linha)
                 return None
             return t
         if isinstance(no, A.Binaria):
@@ -172,20 +190,39 @@ class AnalisadorSemantico:
                 self._erro("divisão por zero constante — regra R6", no.linha)
             if te is None or td is None:
                 return None
-            if te == "NOME" or td == "NOME":
-                self._erro(f"operador '{no.op}' não se aplica a NOME (texto): "
+            if te not in NUMERICOS or td not in NUMERICOS:
+                ruim = te if te not in NUMERICOS else td
+                self._erro(f"operador '{no.op}' não se aplica a {DESCRICAO_TIPO[ruim]}: "
                            f"{DESCRICAO_TIPO[te]} {no.op} {DESCRICAO_TIPO[td]} — regra R4", no.linha)
                 return None
             return "MEDIA" if "MEDIA" in (te, td) else "GOL"
+        if isinstance(no, A.Logica):
+            # o resultado é sempre LOGICO: um operando errado já foi reportado
+            # aqui e não deve gerar outro erro no VAR/PRESSAO que contém o nó
+            for lado, t in (("esquerda", self._expr(no.esq)), ("direita", self._expr(no.dir))):
+                if t is not None and t != "LOGICO":
+                    self._erro(f"operador '{no.op}' exige uma condição à {lado}, "
+                               f"obtido {DESCRICAO_TIPO[t]} — regra R7", no.linha)
+            return "LOGICO"
+        if isinstance(no, A.Nao):
+            t = self._expr(no.expr)
+            if t is not None and t != "LOGICO":
+                self._erro(f"operador 'NAO' exige uma condição, obtido {DESCRICAO_TIPO[t]} "
+                           "— regra R7", no.linha)
+            return "LOGICO"
         if isinstance(no, A.Relacional):
             te, td = self._expr(no.esq), self._expr(no.dir)
             if te is None or td is None:
                 return None
+            if "LOGICO" in (te, td):
+                self._erro(f"o operador '{no.op}' compara valores, não condições: "
+                           "use E, OU ou NAO para combinar condições — regra R7", no.linha)
+                return None
             if te in NUMERICOS and td in NUMERICOS:
-                return "GOL"
+                return "LOGICO"
             if te == "NOME" and td == "NOME":
                 if no.op in ("==", "!="):
-                    return "GOL"
+                    return "LOGICO"
                 self._erro(f"textos só podem ser comparados com == ou !=, não com '{no.op}' "
                            "— regra R5", no.linha)
                 return None

@@ -28,6 +28,9 @@ PALAVRAS_RESERVADAS = {
     "VAR": "VAR",                       # condicional (if)
     "IMPEDIDO": "IMPEDIDO",             # alternativa (else)
     "PRESSAO": "PRESSAO",               # repetição (while)
+    "E": "E",                           # e lógico (and)
+    "OU": "OU",                         # ou lógico (or)
+    "NAO": "NAO",                       # negação lógica (not)
 }
 
 # Operadores de dois caracteres (testados primeiro: longest match)

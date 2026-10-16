@@ -96,6 +96,22 @@ class Relacional(No):
 
 
 @dataclass
+class Logica(No):
+    op: str                     # 'E' | 'OU'
+    esq: No
+    dir: No
+    tipo: Optional[str] = None
+    linha: int = 0
+
+
+@dataclass
+class Nao(No):
+    expr: No
+    tipo: Optional[str] = None
+    linha: int = 0
+
+
+@dataclass
 class Binaria(No):
     op: str
     esq: No
@@ -162,10 +178,12 @@ class _Rotulo:
 
 
 def _expr(no):
-    if isinstance(no, (Binaria, Relacional)):
+    if isinstance(no, (Binaria, Relacional, Logica)):
         return f"({_expr(no.esq)} {no.op} {_expr(no.dir)})"
     if isinstance(no, Negativo):
         return f"(-{_expr(no.expr)})"
+    if isinstance(no, Nao):
+        return f"(NAO {_expr(no.expr)})"
     if isinstance(no, Variavel):
         return no.nome
     if isinstance(no, (NumInt, NumReal, Texto)):
@@ -188,10 +206,16 @@ def _rotulo(no):
     if isinstance(no, Escrita):
         return f"Escrita({', '.join(_expr(i) for i in no.itens)})"
     if isinstance(no, Se):
-        return f"Se{_expr(no.condicao)}"
+        return f"Se{_cond(no.condicao)}"
     if isinstance(no, Enquanto):
-        return f"Enquanto{_expr(no.condicao)}"
+        return f"Enquanto{_cond(no.condicao)}"
     return type(no).__name__
+
+
+def _cond(no):
+    """Condição sempre entre parênteses, mesmo quando é um átomo (ex.: 'x')."""
+    texto = _expr(no)
+    return texto if texto.startswith("(") else f"({texto})"
 
 
 def _filhos(no):

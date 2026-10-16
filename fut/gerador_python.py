@@ -10,6 +10,9 @@ Mapeamento de tipos:
     MEDIA -> float
     NOME  -> str
 
+Operadores lógicos: E -> and, OU -> or, NAO -> not. A precedência de FUT
+(OU < E < NAO < comparações < + - < * /) é a mesma do Python.
+
 Dois pontos em que o Python não acompanha FUT de graça, e que por isso são
 tratados aqui usando o que a análise semântica anotou na AST:
 
@@ -32,7 +35,9 @@ from . import ast_nos as A
 VALOR_PADRAO = {"GOL": "0", "MEDIA": "0.0", "NOME": '""'}
 FORMATO = {"GOL": "%d", "MEDIA": "%g", "NOME": "%s"}
 LEITURA = {"GOL": "int(input())", "MEDIA": "float(input())", "NOME": "input()"}
-PRECEDENCIA = {"+": 1, "-": 1, "*": 2, "/": 2}
+# Precedência no Python, da mais fraca para a mais forte
+PRECEDENCIA = {"OU": 1, "E": 2, "NAO": 3, "REL": 4, "+": 5, "-": 5, "*": 6, "/": 6}
+OP_LOGICO = {"E": "and", "OU": "or"}
 
 # Função de apoio para GOL / GOL, emitida só nos programas que dividem inteiros
 NOME_DIV = "div_gol"
@@ -173,6 +178,12 @@ class GeradorPython:
         if isinstance(no, A.Relacional):
             # em Python os operadores relacionais já servem para NOME (texto)
             return f"{self._expr(no.esq)} {no.op} {self._expr(no.dir)}"
+        if isinstance(no, A.Logica):
+            p = PRECEDENCIA[no.op]
+            return (f"{self._operando(no.esq, p, direita=False)} {OP_LOGICO[no.op]} "
+                    f"{self._operando(no.dir, p, direita=True)}")
+        if isinstance(no, A.Nao):
+            return f"not {self._operando(no.expr, PRECEDENCIA['NAO'], direita=False)}"
         if isinstance(no, A.Binaria):
             if self._divisao_inteira(no):
                 self._usa_div = True
@@ -193,10 +204,21 @@ class GeradorPython:
         deles e, à direita, precedência igual também (a - (b - c), a / (b * c)).
         """
         texto = self._expr(no)
-        if not isinstance(no, A.Binaria) or self._divisao_inteira(no):
+        filha = self._precedencia(no)
+        if filha is None:
             return texto          # átomo ou chamada de função: já é indivisível
-        filha = PRECEDENCIA[no.op]
         return f"({texto})" if filha < p or (direita and filha == p) else texto
+
+    def _precedencia(self, no):
+        """Precedência do operador no topo de `no`, ou None se for um átomo."""
+        if isinstance(no, A.Nao):
+            return PRECEDENCIA["NAO"]
+        if isinstance(no, A.Relacional):
+            return PRECEDENCIA["REL"]
+        if isinstance(no, A.Logica) or (isinstance(no, A.Binaria)
+                                         and not self._divisao_inteira(no)):
+            return PRECEDENCIA[no.op]
+        return None
 
 
 def gerar_python(programa: A.Programa) -> str:

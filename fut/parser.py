@@ -220,10 +220,41 @@ class Parser:
             corpo = self._bloco()
             return A.Enquanto(cond, corpo, linha=t.linha)
 
-    # <Condicao> ::= <Expressao> <OpRel> <Expressao>
+    # <Condicao> ::= <TermoLogico> { "OU" <TermoLogico> }
     def _condicao(self):
         with self._producao("Condicao"):
+            no = self._termo_logico()
+            while self._ver("OU"):
+                op = self._consumir("OU")
+                no = A.Logica(op.lexema, no, self._termo_logico(), linha=op.linha)
+            return no
+
+    # <TermoLogico> ::= <FatorLogico> { "E" <FatorLogico> }
+    def _termo_logico(self):
+        with self._producao("TermoLogico"):
+            no = self._fator_logico()
+            while self._ver("E"):
+                op = self._consumir("E")
+                no = A.Logica(op.lexema, no, self._fator_logico(), linha=op.linha)
+            return no
+
+    # <FatorLogico> ::= "NAO" <FatorLogico> | <Relacao>
+    def _fator_logico(self):
+        with self._producao("FatorLogico"):
+            if self._ver("NAO"):
+                t = self._consumir("NAO")
+                return A.Nao(self._fator_logico(), linha=t.linha)
+            return self._relacao()
+
+    # <Relacao> ::= <Expressao> [ <OpRel> <Expressao> ]
+    # Sem operador relacional, é só a expressão: pode ser a parte de dentro de
+    # um parêntese, como em '(a + b) > 3'; a semântica (R7) recusa condições
+    # que não sejam comparações.
+    def _relacao(self):
+        with self._producao("Relacao"):
             esq = self._expressao()
+            if not self._ver(*OP_REL):
+                return esq
             op = self._op_rel()
             dir_ = self._expressao()
             return A.Relacional(op.lexema, esq, dir_, linha=op.linha)
@@ -253,7 +284,10 @@ class Parser:
                 no = A.Binaria(op.lexema, no, self._fator(), linha=op.linha)
             return no
 
-    # <Fator> ::= "-" <Fator> | id | num_int | num_real | texto | "(" <Expressao> ")"
+    # <Fator> ::= "-" <Fator> | id | num_int | num_real | texto | "(" <Condicao> ")"
+    # O parêntese abriga uma <Condicao> para que '(' sirva tanto a contas,
+    # '(a + b) * 2', quanto a condições, '(a > 1 OU b > 1) E c > 1', sem
+    # precisar de mais de um token de lookahead para decidir entre os dois.
     def _fator(self):
         with self._producao("Fator"):
             tok = self.atual
@@ -274,7 +308,7 @@ class Parser:
                 return A.Texto(tok.lexema, linha=tok.linha)
             if tok.tipo == "ABRE_PAR":
                 self._consumir("ABRE_PAR")
-                no = self._expressao()
+                no = self._condicao()
                 self._consumir("FECHA_PAR", "')' para fechar a expressão")
                 return no
             self._erro("expressão (identificador, número, texto, '-' ou '(')")
