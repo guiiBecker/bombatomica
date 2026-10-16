@@ -1,30 +1,33 @@
 #!/usr/bin/env python3
-"""Gerado pelo transpilador FUT a partir da partida 'final_da_copa'."""
+"""Gerado pelo transpilador FUT a partir da partida 'resumo_da_partida'."""
 
 
 def main():
     time = ""
     gols = 0
     sofridos = 0
-    minuto = 0
-    gols_por_tempo = 0.0
-    print("Qual time entra em campo?")
+    gol_atual = 1
+    aproveitamento = 0.0
+    print("Qual time jogou?")
     time = input()
     print("Quantos gols o %s marcou?" % (time,))
     gols = int(input())
     print("Quantos gols o %s sofreu?" % (time,))
     sofridos = int(input())
-    while minuto < 90:
-        minuto = minuto + 30
-        print("Minuto %d: segue o jogo!" % (minuto,))
-    gols_por_tempo = gols / 2.0
-    print("Media de gols por tempo: %g" % (gols_por_tempo,))
-    if gols >= 3 and sofridos == 0:
-        print("GOLEADA sem sofrer gol!")
-    if gols >= 3 or sofridos >= 3:
-        print("Jogo cheio de gols!")
+    print("")
+    print("Placar final: %s %d x %d adversário" % (time, gols, sofridos))
+    while gol_atual <= gols:
+        print("GOOOL número %d do %s!" % (gol_atual, time))
+        gol_atual = gol_atual + 1
+    if gols + sofridos > 0:
+        aproveitamento = gols * 100.0 / (gols + sofridos)
+        print("O %s fez %g%% dos gols do jogo." % (time, aproveitamento))
+    if gols > sofridos and sofridos == 0:
+        print("Vitória sem sofrer gol!")
+    if gols - sofridos >= 3 or sofridos - gols >= 3:
+        print("Foi goleada!")
     if not gols < sofridos:
-        print("O %s nao perdeu!" % (time,))
+        print("O %s não perdeu!" % (time,))
     else:
         print("Derrota do %s..." % (time,))
 

@@ -69,7 +69,8 @@ APITO_FINAL
 | `VAR (a > 0 E b > 0)`                 | e lógico               | `if a > 0 and b > 0:`         |
 | `VAR (a > 0 OU b > 0)`                | ou lógico              | `if a > 0 or b > 0:`          |
 | `VAR (NAO (a > 0))`                   | negação                | `if not a > 0:`               |
-| `// ...`                              | comentário             | (descartado)                  |
+| `// ...`                              | comentário de linha    | (descartado)                  |
+| `/* ... */`                           | comentário de bloco (várias linhas, não aninha) | (descartado) |
 
 Tipos: `GOL` → `int`, `MEDIA` → `float`, `NOME` → `str`.
 

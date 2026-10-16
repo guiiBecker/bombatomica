@@ -7,6 +7,12 @@ inicial do AFD que reconhece uma categoria de token (ver tabela no relatório).
 Estratégia de maior casamento (longest match): antes de aceitar um operador de
 um caractere, o lexer verifica se o próximo caractere forma um operador de dois
 caracteres ('<-', '<=', '>=', '==', '!=').
+
+Comentários são descartados aqui e nunca viram tokens:
+    // até o fim da linha
+    /* em bloco, podendo ocupar
+       várias linhas */
+Comentários de bloco não se aninham: o primeiro '*/' fecha o comentário.
 """
 
 from dataclasses import dataclass
@@ -97,7 +103,7 @@ class Lexer:
 
     # ------------------------------------------------ espaços e comentários
     def _pular_ignorados(self):
-        """Descarta espaços, tabulações, quebras de linha e comentários //."""
+        """Descarta espaços, tabulações, quebras de linha e comentários."""
         while True:
             c = self._atual()
             if c in (" ", "\t", "\r", "\n"):
@@ -105,8 +111,26 @@ class Lexer:
             elif c == "/" and self._espiar() == "/":
                 while self._atual() not in ("\n", ""):
                     self._avancar()
+            elif c == "/" and self._espiar() == "*":
+                self._pular_comentario_bloco()
             else:
                 return
+
+    def _pular_comentario_bloco(self):
+        """Descarta um comentário /* ... */, que pode ocupar várias linhas.
+
+        As quebras de linha passam por `_avancar`, então a contagem de linhas
+        continua certa para os tokens e erros que vêm depois do comentário.
+        """
+        linha, coluna = self.linha, self.coluna
+        self._avancar()
+        self._avancar()  # consome '/*'
+        while not (self._atual() == "*" and self._espiar() == "/"):
+            if self._atual() == "":
+                raise ErroLexico("comentário de bloco não fechado (falta '*/')", linha, coluna)
+            self._avancar()
+        self._avancar()
+        self._avancar()  # consome '*/'
 
     # ------------------------------------------------------------- tokens
     def proximo_token(self) -> Token:
@@ -174,6 +198,11 @@ class Lexer:
             self._avancar()
             self._avancar()
             return Token(OPERADORES_DUPLOS[par], par, linha, coluna)
+
+        # '*/' fora de comentário: '*' seguido de '/' nunca é código válido
+        if c == "*" and self._espiar() == "/":
+            raise ErroLexico("'*/' sem '/*' correspondente (fim de comentário sem início)",
+                             linha, coluna)
 
         # operadores e delimitadores de um caractere
         if c in SIMBOLOS_SIMPLES:
