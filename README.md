@@ -19,10 +19,12 @@ python3 futc.py apresentacao.fut                 # gera apresentacao.py
 python3 futc.py apresentacao.fut -o saida.py     # escolhe a saída
 python3 futc.py apresentacao.fut --executar      # gera e executa
 python3 futc.py apresentacao.fut --tokens --arvore --ast --simbolos --stdout
+python3 futc.py testes/lexico_erros.fut --lexico # só o analisador léxico
 ```
 
 | Opção        | Mostra                                                     |
 |--------------|------------------------------------------------------------|
+| `--lexico`   | só a análise léxica: tabela de tokens e todos os erros léxicos |
 | `--tokens`   | tabela de tokens (linha:coluna, categoria, lexema)          |
 | `--arvore`   | árvore de derivação (todas as produções aplicadas)         |
 | `--ast`      | árvore sintática abstrata                                  |
@@ -31,6 +33,26 @@ python3 futc.py apresentacao.fut --tokens --arvore --ast --simbolos --stdout
 | `--executar` | executa o programa gerado                                   |
 
 Execução manual: `python3 apresentacao.py`
+
+## Erros léxicos
+
+O analisador léxico não para no primeiro erro: ele anota o erro (linha, coluna e o lexema
+problemático inteiro), descarta o lexema e continua a varredura (modo pânico). No fim, todos
+os erros do arquivo são listados de uma vez:
+
+```
+[ERRO LÉXICO] linha 5, coluna 26: símbolo inválido '@'
+[ERRO LÉXICO] linha 6, coluna 16: identificador inválido '9gols': não pode começar com dígito
+[ERRO LÉXICO] linha 7, coluna 23: número mal formado '1.2.3': mais de um ponto decimal
+```
+
+Os testes do analisador léxico ficam em `testes/`, cada um com a saída registrada ao lado:
+
+| Arquivo                  | Conteúdo                                                        |
+|--------------------------|-----------------------------------------------------------------|
+| `lexico_valido.fut`      | programa válido que usa todos os 36 tipos de token              |
+| `lexico_erros.fut`       | 13 erros léxicos propositais misturados com tokens válidos      |
+| `*.saida.txt`            | saída de `python3 futc.py <arquivo> --lexico` para cada um       |
 
 ## Exemplo
 
@@ -119,7 +141,8 @@ Promoção `MEDIA <- GOL` (regra R3) vira uma chamada explícita a `float(...)` 
 ```
 futc.py                ponto de entrada (linha de comando)
 apresentacao.fut       programa de exemplo
-fut/lexer.py           analisador léxico (AFD manual, maior casamento)
+testes/                testes do analisador léxico e suas saídas
+fut/lexer.py           analisador léxico (AFD manual, maior casamento, recuperação de erros)
 fut/parser.py          analisador sintático LL(1) por descida recursiva + árvore de derivação
 fut/ast_nos.py         nós da AST e impressão da árvore
 fut/semantico.py       tabela de símbolos com escopos, verificação de tipos e resolução de nomes

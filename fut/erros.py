@@ -32,9 +32,19 @@ class ErroSemantico(ErroFUT):
     categoria = "ERRO SEMÂNTICO"
 
 
-class ErrosSemanticos(Exception):
-    """Agrupa todos os erros semânticos encontrados numa única passada."""
+class ErrosAgrupados(Exception):
+    """Todos os erros de uma fase, reportados de uma vez ao fim dela."""
+
+    fase = ""
 
     def __init__(self, erros):
         super().__init__("\n".join(str(e) for e in erros))
         self.erros = erros
+
+
+class ErrosLexicos(ErrosAgrupados):
+    fase = "léxico"
+
+
+class ErrosSemanticos(ErrosAgrupados):
+    fase = "semântico"
