@@ -1,3 +1,4 @@
+// ESPERADO: OK
 /* Teste léxico 1: programa válido que usa todas as categorias de token.
    Cobre todas as palavras reservadas, identificadores, números inteiros e
    reais, textos com sequências de escape, os operadores aritméticos,

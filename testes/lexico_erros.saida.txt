@@ -1,81 +1,81 @@
 
 === TOKENS ======================================================
 LINHA:COL  TOKEN            LEXEMA
-4:1        APITO_INICIAL    APITO_INICIAL
-4:15       ID               teste_lexico_erros
-5:5        ESCALO           ESCALO
-5:12       GOL              GOL
-5:16       ID               gols
-5:21       ATRIB            <-
-5:24       NUM_INT          1
-5:28       NUM_INT          2
-5:29       EXCLAMACAO       !
+5:1        APITO_INICIAL    APITO_INICIAL
+5:15       ID               teste_lexico_erros
 6:5        ESCALO           ESCALO
 6:12       GOL              GOL
-6:22       ATRIB            <-
-6:25       NUM_INT          3
-6:26       EXCLAMACAO       !
+6:16       ID               gols
+6:21       ATRIB            <-
+6:24       NUM_INT          1
+6:28       NUM_INT          2
+6:29       EXCLAMACAO       !
 7:5        ESCALO           ESCALO
-7:12       MEDIA            MEDIA
-7:18       ID               a
-7:20       ATRIB            <-
-7:28       EXCLAMACAO       !
+7:12       GOL              GOL
+7:22       ATRIB            <-
+7:25       NUM_INT          3
+7:26       EXCLAMACAO       !
 8:5        ESCALO           ESCALO
 8:12       MEDIA            MEDIA
-8:18       ID               b
+8:18       ID               a
 8:20       ATRIB            <-
-8:26       EXCLAMACAO       !
+8:28       EXCLAMACAO       !
 9:5        ESCALO           ESCALO
 9:12       MEDIA            MEDIA
-9:18       ID               c
+9:18       ID               b
 9:20       ATRIB            <-
-9:25       EXCLAMACAO       !
+9:26       EXCLAMACAO       !
 10:5       ESCALO           ESCALO
 10:12      MEDIA            MEDIA
-10:18      ID               d
+10:18      ID               c
 10:20      ATRIB            <-
-10:28      EXCLAMACAO       !
+10:25      EXCLAMACAO       !
 11:5       ESCALO           ESCALO
-11:12      GOL              GOL
-11:21      ATRIB            <-
-11:24      NUM_INT          2
-11:25      EXCLAMACAO       !
-12:5       ID               gols
-12:12      NUM_INT          5
-12:13      EXCLAMACAO       !
+11:12      MEDIA            MEDIA
+11:18      ID               d
+11:20      ATRIB            <-
+11:28      EXCLAMACAO       !
+12:5       ESCALO           ESCALO
+12:12      GOL              GOL
+12:21      ATRIB            <-
+12:24      NUM_INT          2
+12:25      EXCLAMACAO       !
 13:5       ID               gols
-13:10      ATRIB            <-
-13:13      ID               gols
-13:22      NUM_INT          2
-13:23      EXCLAMACAO       !
-14:5       NARRO            NARRO
-14:11      TEXTO            "escape \q invalido"
-14:31      EXCLAMACAO       !
-16:5       NARRO            NARRO
-17:5       ID               gols
-17:10      ATRIB            <-
-17:13      ID               gols
-17:21      NUM_INT          2
-17:22      EXCLAMACAO       !
-18:5       NARRO            NARRO
-18:11      TEXTO            "depois dos erros a analise continua"
-18:48      EXCLAMACAO       !
-19:1       APITO_FINAL      APITO_FINAL
-21:1       EOF              
+13:12      NUM_INT          5
+13:13      EXCLAMACAO       !
+14:5       ID               gols
+14:10      ATRIB            <-
+14:13      ID               gols
+14:22      NUM_INT          2
+14:23      EXCLAMACAO       !
+15:5       NARRO            NARRO
+15:11      TEXTO            "escape \q invalido"
+15:31      EXCLAMACAO       !
+17:5       NARRO            NARRO
+18:5       ID               gols
+18:10      ATRIB            <-
+18:13      ID               gols
+18:21      NUM_INT          2
+18:22      EXCLAMACAO       !
+19:5       NARRO            NARRO
+19:11      TEXTO            "depois dos erros a analise continua"
+19:48      EXCLAMACAO       !
+20:1       APITO_FINAL      APITO_FINAL
+22:1       EOF              
 
 === ERROS LÉXICOS ===============================================
-[ERRO LÉXICO] linha 5, coluna 26: símbolo inválido '@'
-[ERRO LÉXICO] linha 6, coluna 16: identificador inválido '9gols': não pode começar com dígito
-[ERRO LÉXICO] linha 7, coluna 23: número mal formado '1.2.3': mais de um ponto decimal
-[ERRO LÉXICO] linha 8, coluna 23: número mal formado '12.': esperado dígito depois do ponto decimal
-[ERRO LÉXICO] linha 9, coluna 23: número mal formado '.5': esperado dígito antes do ponto decimal
-[ERRO LÉXICO] linha 10, coluna 23: número mal formado '3.5kg': letra colada ao número
-[ERRO LÉXICO] linha 11, coluna 16: identificador inválido 'ação': use só letras sem acento, dígitos e '_'
-[ERRO LÉXICO] linha 12, coluna 10: símbolo inválido '=': use '<-' para atribuição ou '==' para comparação
-[ERRO LÉXICO] linha 13, coluna 18: símbolos inválidos '#$%'
-[ERRO LÉXICO] linha 14, coluna 19: sequência de escape inválida '\q' (válidas: \n \t \" \\)
-[ERRO LÉXICO] linha 16, coluna 11: texto não fechado '"texto sem fechar!': falta '"' antes do fim da linha
-[ERRO LÉXICO] linha 17, coluna 18: '*/' sem '/*' correspondente (fim de comentário sem início)
-[ERRO LÉXICO] linha 20, coluna 1: comentário de bloco não fechado: falta '*/' para o '/*'
+[ERRO LÉXICO] linha 6, coluna 26: símbolo inválido '@'
+[ERRO LÉXICO] linha 7, coluna 16: identificador inválido '9gols': não pode começar com dígito
+[ERRO LÉXICO] linha 8, coluna 23: número mal formado '1.2.3': mais de um ponto decimal
+[ERRO LÉXICO] linha 9, coluna 23: número mal formado '12.': esperado dígito depois do ponto decimal
+[ERRO LÉXICO] linha 10, coluna 23: número mal formado '.5': esperado dígito antes do ponto decimal
+[ERRO LÉXICO] linha 11, coluna 23: número mal formado '3.5kg': letra colada ao número
+[ERRO LÉXICO] linha 12, coluna 16: identificador inválido 'ação': use só letras sem acento, dígitos e '_'
+[ERRO LÉXICO] linha 13, coluna 10: símbolo inválido '=': use '<-' para atribuição ou '==' para comparação
+[ERRO LÉXICO] linha 14, coluna 18: símbolos inválidos '#$%'
+[ERRO LÉXICO] linha 15, coluna 19: sequência de escape inválida '\q' (válidas: \n \t \" \\)
+[ERRO LÉXICO] linha 17, coluna 11: texto não fechado '"texto sem fechar!': falta '"' antes do fim da linha
+[ERRO LÉXICO] linha 18, coluna 18: '*/' sem '/*' correspondente (fim de comentário sem início)
+[ERRO LÉXICO] linha 21, coluna 1: comentário de bloco não fechado: falta '*/' para o '/*'
 
 13 erro(s) léxico(s). Nenhum código foi gerado.

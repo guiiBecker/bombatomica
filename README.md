@@ -20,6 +20,7 @@ python3 futc.py apresentacao.fut -o saida.py     # escolhe a saída
 python3 futc.py apresentacao.fut --executar      # gera e executa
 python3 futc.py apresentacao.fut --tokens --arvore --ast --simbolos --stdout
 python3 futc.py testes/lexico_erros.fut --lexico # só o analisador léxico
+python3 run_testes.py                            # roda a suíte inteira
 ```
 
 | Opção        | Mostra                                                     |
@@ -41,18 +42,12 @@ problemático inteiro), descarta o lexema e continua a varredura (modo pânico).
 os erros do arquivo são listados de uma vez:
 
 ```
-[ERRO LÉXICO] linha 5, coluna 26: símbolo inválido '@'
-[ERRO LÉXICO] linha 6, coluna 16: identificador inválido '9gols': não pode começar com dígito
-[ERRO LÉXICO] linha 7, coluna 23: número mal formado '1.2.3': mais de um ponto decimal
+[ERRO LÉXICO] linha 6, coluna 26: símbolo inválido '@'
+[ERRO LÉXICO] linha 7, coluna 16: identificador inválido '9gols': não pode começar com dígito
+[ERRO LÉXICO] linha 8, coluna 23: número mal formado '1.2.3': mais de um ponto decimal
 ```
 
-Os testes do analisador léxico ficam em `testes/`, cada um com a saída registrada ao lado:
-
-| Arquivo                  | Conteúdo                                                        |
-|--------------------------|-----------------------------------------------------------------|
-| `lexico_valido.fut`      | programa válido que usa todos os 36 tipos de token              |
-| `lexico_erros.fut`       | 13 erros léxicos propositais misturados com tokens válidos      |
-| `*.saida.txt`            | saída de `python3 futc.py <arquivo> --lexico` para cada um       |
+Esses erros vêm de `testes/lexico_erros.fut` (ver Suíte de testes).
 
 ## Exemplo
 
@@ -140,12 +135,34 @@ Promoção `MEDIA <- GOL` (regra R3) vira uma chamada explícita a `float(...)` 
 
 ```
 futc.py                ponto de entrada (linha de comando)
+run_testes.py          executa a suíte de testes
 apresentacao.fut       programa de exemplo
-testes/                testes do analisador léxico e suas saídas
 fut/lexer.py           analisador léxico (AFD manual, maior casamento, recuperação de erros)
 fut/parser.py          analisador sintático LL(1) por descida recursiva + árvore de derivação
 fut/ast_nos.py         nós da AST e impressão da árvore
 fut/semantico.py       tabela de símbolos com escopos, verificação de tipos e resolução de nomes
 fut/gerador_python.py  geração de Python a partir da AST
 fut/erros.py           erros léxicos, sintáticos e semânticos
+testes/                01–05 (obrigatórios), 06–08 (extras) e os testes léxicos do EI03
+gerados/               código Python gerado para os programas válidos
 ```
+
+## Suíte de testes
+
+| Arquivo                       | Objetivo                                              |
+|-------------------------------|-------------------------------------------------------|
+| `01_valido_basico`            | declaração, atribuição e saída                        |
+| `02_valido_completo`          | entrada/saída, if/else, while, precedência, menos unário |
+| `03_erro_lexico`              | símbolo `@` não reconhecido                            |
+| `04_erro_sintatico`           | declaração sem expressão após `<-`                     |
+| `05_erro_semantico`           | não declarada, redeclaração, tipos incompatíveis       |
+| `06_valido_escopo_texto`      | escopo de JOGADA, sombreamento, textos, `%` e divisão inteira |
+| `07_erro_lexico_igual`        | `=` isolado (atribuição em FUT é `<-`)                 |
+| `08_erro_sintatico_bloco`     | JOGADA sem FIM_JOGADA                                  |
+| `lexico_valido`               | programa válido que usa todos os 36 tipos de token    |
+| `lexico_erros`                | 13 erros léxicos propositais misturados com tokens válidos |
+
+Cada `.fut` declara na 1ª linha o resultado esperado (`// ESPERADO: OK`, `ERRO LÉXICO`,
+`ERRO SINTÁTICO` ou `ERRO SEMÂNTICO`). Para os programas válidos a suíte gera o Python em
+`gerados/` e confere que ele compila. Os dois testes léxicos têm também a saída de
+`python3 futc.py <arquivo> --lexico` registrada em `testes/<nome>.saida.txt`.

@@ -1,3 +1,4 @@
+// ESPERADO: ERRO LÉXICO
 /* Teste léxico 2: erros léxicos propositais.
    Cada linha mistura tokens válidos com um erro. O analisador deve
    reportar todos, com linha, coluna e lexema, sem parar no primeiro. */
